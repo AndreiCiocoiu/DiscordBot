@@ -42,6 +42,12 @@ async function registerCommands() {
   await rest.put(Routes.applicationGuildCommands(CLIENT_ID, GUILD_ID), {
     body: [...commands.values()].map((c) => c.data.toJSON()),
   });
+  // If this application used to be another bot, its old commands can still be registered
+  // for every server. Set CLEAR_GLOBAL_COMMANDS=true in Railway once to wipe them.
+  if (process.env.CLEAR_GLOBAL_COMMANDS === 'true') {
+    await rest.put(Routes.applicationCommands(CLIENT_ID), { body: [] });
+    console.log('old global commands cleared (you can remove CLEAR_GLOBAL_COMMANDS now)');
+  }
 }
 
 async function updateStatus() {
@@ -62,6 +68,9 @@ client.once(Events.ClientReady, async () => {
     console.log('commands registered');
   } catch (e) {
     console.error('could not register commands:', e.message);
+    if (/Missing Access/i.test(e.message)) {
+      console.error('-> the bot is not in the server with that GUILD_ID, or was added without the applications.commands scope. Check GUILD_ID and invite it again.');
+    }
   }
   updateStatus();
   setInterval(updateStatus, 5 * 60 * 1000);
