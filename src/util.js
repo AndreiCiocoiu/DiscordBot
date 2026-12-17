@@ -1,4 +1,6 @@
-const { PermissionFlagsBits } = require('discord.js');
+const { PermissionFlagsBits, MessageFlags } = require('discord.js');
+
+const EPHEMERAL = MessageFlags.Ephemeral;
 const config = require('./config');
 
 // find a channel by the word it contains, or by an id in an env var (CHANNEL_RULES=123...)
@@ -28,9 +30,39 @@ function isStaff(member) {
 }
 
 async function say(interaction, content) {
-  const payload = { content, ephemeral: true };
+  const payload = { content, flags: EPHEMERAL };
   if (interaction.deferred || interaction.replied) return interaction.followUp(payload);
   return interaction.reply(payload);
 }
 
-module.exports = { findChannel, findMemberRole, isStaff, say };
+// Can the bot write in this channel? If a channel blocks it (for example a read-only channel
+// where @everyone can't send), try to give the bot its own permission there first.
+const NEEDED = [
+  PermissionFlagsBits.ViewChannel,
+  PermissionFlagsBits.SendMessages,
+  PermissionFlagsBits.EmbedLinks,
+  PermissionFlagsBits.AddReactions,
+  PermissionFlagsBits.ReadMessageHistory,
+];
+
+async function ensureBotAccess(channel) {
+  const me = channel.guild.members.me;
+  if (channel.permissionsFor(me).has(NEEDED)) return true;
+  try {
+    await channel.permissionOverwrites.edit(me.id, {
+      ViewChannel: true,
+      SendMessages: true,
+      EmbedLinks: true,
+      AddReactions: true,
+      ReadMessageHistory: true,
+    });
+  } catch (e) {
+    return false;
+  }
+  return channel.permissionsFor(me).has(NEEDED);
+}
+
+const NO_ACCESS =
+  'I can\'t write in that channel. In Discord open the channel > Edit Channel > Permissions, add my role and allow Send Messages, Embed Links, Add Reactions and Read Message History. Or give my role Administrator.';
+
+module.exports = { findChannel, findMemberRole, isStaff, say, ensureBotAccess, NO_ACCESS, EPHEMERAL };

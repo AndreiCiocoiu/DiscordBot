@@ -4,7 +4,7 @@ const {
   Client, GatewayIntentBits, Events, REST, Routes, ActivityType, AttachmentBuilder,
 } = require('discord.js');
 const config = require('./config');
-const { findChannel } = require('./util');
+const { findChannel, ensureBotAccess, EPHEMERAL } = require('./util');
 const { welcomeCard } = require('./card');
 const { stats } = require('./roblox');
 const guard = require('./guard');
@@ -91,7 +91,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
   } catch (e) {
     console.error('interaction error:', e);
-    const msg = { content: 'Something broke on my side, try again.', ephemeral: true };
+    const msg = { content: 'Something broke on my side, try again.', flags: EPHEMERAL };
     if (interaction.deferred || interaction.replied) interaction.followUp(msg).catch(() => {});
     else interaction.reply(msg).catch(() => {});
   }
@@ -102,6 +102,7 @@ client.on(Events.GuildMemberAdd, async (member) => {
   const channel = findChannel(member.guild, 'welcome');
   if (!channel) return;
   try {
+    if (!(await ensureBotAccess(channel))) return console.warn('welcome: no access to the welcome channel');
     const png = await welcomeCard({
       name: member.displayName,
       avatarUrl: member.displayAvatarURL({ extension: 'png', size: 256 }),

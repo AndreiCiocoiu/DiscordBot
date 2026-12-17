@@ -4,7 +4,7 @@ const {
   SlashCommandBuilder, ChannelType, PermissionFlagsBits, PermissionsBitField,
 } = require('discord.js');
 const config = require('../config');
-const { findChannel, findMemberRole, isStaff, say } = require('../util');
+const { findChannel, findMemberRole, isStaff, say, EPHEMERAL } = require('../util');
 
 const data = new SlashCommandBuilder()
   .setName('setup')
@@ -38,7 +38,7 @@ const LAYOUT = [
 
 async function execute(interaction) {
   if (!interaction.memberPermissions.has(PermissionFlagsBits.Administrator)) return say(interaction, 'Admins only.');
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: EPHEMERAL });
   const guild = interaction.guild;
   await guild.channels.fetch();
   await guild.roles.fetch();
@@ -59,7 +59,11 @@ async function execute(interaction) {
     }
     for (const ch of block.channels) {
       if (findChannel(guild, ch.key || ch.name)) continue;
-      const overwrites = [];
+      // the bot always gets its own access, so read-only channels can't lock it out
+      const overwrites = [{
+        id: guild.members.me.id,
+        allow: [V, S, PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AddReactions, PermissionFlagsBits.ReadMessageHistory],
+      }];
       if (ch.kind === 'read') {
         overwrites.push({ id: everyone.id, allow: [V], deny: [S] });
       } else if (ch.kind === 'member') {

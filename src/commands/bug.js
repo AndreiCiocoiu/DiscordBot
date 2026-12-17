@@ -3,7 +3,7 @@ const {
   TextInputStyle, ActionRowBuilder,
 } = require('discord.js');
 const config = require('../config');
-const { findChannel, say } = require('../util');
+const { findChannel, say, ensureBotAccess, NO_ACCESS } = require('../util');
 
 const data = new SlashCommandBuilder().setName('bug').setDescription('Report a bug in Egg Bowling');
 
@@ -27,6 +27,7 @@ async function execute(interaction) {
 async function submit(interaction) {
   const channel = findChannel(interaction.guild, 'bugs');
   if (!channel) return say(interaction, 'There is no bugs channel yet. Ask a mod.');
+  if (!(await ensureBotAccess(channel))) return say(interaction, 'I can\'t post in that channel yet. Ask a mod to fix my permissions.');
   const embed = new EmbedBuilder()
     .setColor(0xff5f5f)
     .setAuthor({ name: interaction.member?.displayName || interaction.user.username, iconURL: interaction.user.displayAvatarURL() })

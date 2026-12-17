@@ -3,7 +3,7 @@ const {
   TextInputStyle, ActionRowBuilder,
 } = require('discord.js');
 const config = require('../config');
-const { findChannel, say } = require('../util');
+const { findChannel, say, ensureBotAccess, NO_ACCESS } = require('../util');
 
 const data = new SlashCommandBuilder().setName('suggest').setDescription('Suggest something for the game');
 
@@ -21,6 +21,7 @@ async function execute(interaction) {
 async function submit(interaction) {
   const channel = findChannel(interaction.guild, 'suggestions');
   if (!channel) return say(interaction, 'There is no suggestions channel yet. Ask a mod.');
+  if (!(await ensureBotAccess(channel))) return say(interaction, 'I can\'t post in that channel yet. Ask a mod to fix my permissions.');
   const embed = new EmbedBuilder()
     .setColor(config.color)
     .setAuthor({ name: interaction.member?.displayName || interaction.user.username, iconURL: interaction.user.displayAvatarURL() })

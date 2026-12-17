@@ -5,7 +5,7 @@ const {
 } = require('discord.js');
 const config = require('../config');
 const content = require('../content');
-const { findChannel, findMemberRole, isStaff, say } = require('../util');
+const { findChannel, findMemberRole, isStaff, say, ensureBotAccess, EPHEMERAL } = require('../util');
 
 const data = new SlashCommandBuilder()
   .setName('post')
@@ -57,7 +57,10 @@ const target = { rules: 'rules', welcome: 'welcome', bugs: 'bugs' };
 
 async function publish(guild, what) {
   const channel = findChannel(guild, target[what]);
-  if (!channel) return `no ${target[what]} channel found`;
+  if (!channel) return `${what}: no ${target[what]} channel found, run /setup first`;
+  if (!(await ensureBotAccess(channel))) {
+    return `${what}: I can't write in ${channel}. Open the channel > Edit Channel > Permissions, add my role and allow Send Messages, Embed Links, Add Reactions, Read Message History (or give my role Administrator).`;
+  }
   const payload = build(what);
   const marker = 'egg-' + what;
   const recent = await channel.messages.fetch({ limit: 30 }).catch(() => null);
@@ -71,11 +74,17 @@ async function publish(guild, what) {
 
 async function execute(interaction) {
   if (!isStaff(interaction.member)) return say(interaction, 'Only mods can do that.');
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: EPHEMERAL });
   const what = interaction.options.getString('what');
   const list = what === 'all' ? ['welcome', 'rules', 'bugs'] : [what];
   const results = [];
-  for (const w of list) results.push(await publish(interaction.guild, w));
+  for (const w of list) {
+    try {
+      results.push(await publish(interaction.guild, w));
+    } catch (e) {
+      results.push(`${w}: failed (${e.message})`);
+    }
+  }
   return interaction.editReply(results.join('\n'));
 }
 
