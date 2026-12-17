@@ -18,6 +18,7 @@ module.exports = {
     bugs: ['bug-reports', 'bugs', 'bug'],
     suggestions: 'suggestions',
     general: 'general',
+    modlog: ['mod-log', 'modlog', 'staff-log', 'staff-chat'],
   },
 
   memberRole: 'Member',

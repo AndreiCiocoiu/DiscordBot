@@ -1,0 +1,49 @@
+// /staff -> a cheat sheet of every staff command, only shown to the person who asks
+const { SlashCommandBuilder, PermissionFlagsBits: P, EmbedBuilder } = require('discord.js');
+const config = require('../config');
+const { say, EPHEMERAL } = require('../util');
+
+const data = new SlashCommandBuilder()
+  .setName('staff')
+  .setDescription('List the staff commands')
+  .setDefaultMemberPermissions(P.ModerateMembers);
+
+async function execute(interaction) {
+  if (!interaction.memberPermissions.has(P.ModerateMembers)) return say(interaction, 'Staff only.');
+  const embed = new EmbedBuilder()
+    .setColor(config.color)
+    .setTitle('Staff commands')
+    .addFields(
+      {
+        name: 'People',
+        value:
+          '`/warn user reason` warning, they get a DM\n' +
+          '`/warnings user` see their warnings (`clear: true` wipes them)\n' +
+          '`/mute user for reason` timeout: 10 min, 1 h, 6 h, 1 d or 7 d\n' +
+          '`/unmute user`\n' +
+          '`/kick user reason`\n' +
+          '`/ban user reason` (can also delete their last 1 or 7 days of messages)',
+      },
+      {
+        name: 'Channels',
+        value:
+          '`/purge amount [user]` delete recent messages here\n' +
+          '`/slowmode seconds` 0 turns it off',
+      },
+      {
+        name: 'Posts',
+        value:
+          '`/update` write a game update (opens a form)\n' +
+          '`/post rules | welcome | codes | bug guide | everything` post or refresh the fixed messages\n' +
+          '`/check` shows which channels I found',
+      },
+      {
+        name: 'Admins only',
+        value: '`/lock` and `/unlock` hide or open the server until people accept the rules\n`/undo-setup` removes the extra channels from the old setup',
+      },
+    )
+    .setFooter({ text: 'Everything you do with these is logged in the staff log channel.' });
+  return interaction.reply({ embeds: [embed], flags: EPHEMERAL });
+}
+
+module.exports = { data, execute };
