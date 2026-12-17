@@ -1,0 +1,118 @@
+const fs = require('fs');
+const path = require('path');
+const {
+  Client, GatewayIntentBits, Events, REST, Routes, ActivityType, AttachmentBuilder,
+} = require('discord.js');
+const config = require('./config');
+const { findChannel } = require('./util');
+const { welcomeCard } = require('./card');
+const { stats } = require('./roblox');
+const guard = require('./guard');
+
+const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
+if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
+  console.error('Set DISCORD_TOKEN, CLIENT_ID and GUILD_ID (Railway > Variables).');
+  process.exit(1);
+}
+
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers, // needed for the welcome picture
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent, // needed for the link / spam filter
+  ],
+});
+
+// load every file in commands/
+const commands = new Map();
+const modals = new Map();
+const buttons = new Map();
+for (const file of fs.readdirSync(path.join(__dirname, 'commands'))) {
+  if (!file.endsWith('.js')) continue;
+  const cmd = require(path.join(__dirname, 'commands', file));
+  commands.set(cmd.data.name, cmd);
+  for (const [id, fn] of Object.entries(cmd.modals || {})) modals.set(id, fn);
+  for (const [id, fn] of Object.entries(cmd.buttons || {})) buttons.set(id, fn);
+}
+
+async function registerCommands() {
+  const rest = new REST({ version: '10' }).setToken(DISCORD_TOKEN);
+  // only this server. The bot may be in other servers and they shouldn't get these commands.
+  await rest.put(Routes.applicationGuildCommands(CLIENT_ID, GUILD_ID), {
+    body: [...commands.values()].map((c) => c.data.toJSON()),
+  });
+}
+
+async function updateStatus() {
+  try {
+    const s = await stats();
+    client.user.setPresence({
+      activities: [{ name: `Egg Bowling (${s.playing.toLocaleString('en-GB')} in game)`, type: ActivityType.Playing }],
+    });
+  } catch (e) {
+    console.warn('status update failed:', e.message);
+  }
+}
+
+client.once(Events.ClientReady, async () => {
+  console.log(`logged in as ${client.user.tag}`);
+  try {
+    await registerCommands();
+    console.log('commands registered');
+  } catch (e) {
+    console.error('could not register commands:', e.message);
+  }
+  updateStatus();
+  setInterval(updateStatus, 5 * 60 * 1000);
+});
+
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.guildId !== GUILD_ID) return;
+  try {
+    if (interaction.isChatInputCommand()) {
+      const cmd = commands.get(interaction.commandName);
+      if (cmd) await cmd.execute(interaction);
+    } else if (interaction.isModalSubmit()) {
+      const fn = modals.get(interaction.customId);
+      if (fn) await fn(interaction);
+    } else if (interaction.isButton()) {
+      const fn = buttons.get(interaction.customId);
+      if (fn) await fn(interaction);
+    }
+  } catch (e) {
+    console.error('interaction error:', e);
+    const msg = { content: 'Something broke on my side, try again.', ephemeral: true };
+    if (interaction.deferred || interaction.replied) interaction.followUp(msg).catch(() => {});
+    else interaction.reply(msg).catch(() => {});
+  }
+});
+
+client.on(Events.GuildMemberAdd, async (member) => {
+  if (member.guild.id !== GUILD_ID || member.user.bot) return;
+  const channel = findChannel(member.guild, 'welcome');
+  if (!channel) return;
+  try {
+    const png = await welcomeCard({
+      name: member.displayName,
+      avatarUrl: member.displayAvatarURL({ extension: 'png', size: 256 }),
+      number: member.guild.memberCount,
+    });
+    const rules = findChannel(member.guild, 'rules');
+    await channel.send({
+      content: `hey ${member}, welcome in.${rules ? ` Read ${rules} and hit the green button to open the rest of the server.` : ''}`,
+      files: [new AttachmentBuilder(png, { name: 'welcome.png' })],
+      allowedMentions: { users: [member.id] },
+    });
+  } catch (e) {
+    console.error('welcome failed:', e);
+  }
+});
+
+client.on(Events.MessageCreate, (message) => {
+  if (message.guildId !== GUILD_ID) return;
+  guard.check(message).catch((e) => console.warn('guard:', e.message));
+});
+
+process.on('unhandledRejection', (e) => console.error('unhandled:', e));
+client.login(DISCORD_TOKEN);

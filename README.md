@@ -1,39 +1,46 @@
-# GamePortal 2.0 — Railway deployment
+# Egg Bowling bot
 
-Upload this repository **including `discord-bot/`**. Both starting from the root and from `discord-bot/` work.
+Discord bot for the Egg Bowling server. Welcome picture, rules, updates, bug reports, player count, light spam filter.
 
-**Railway settings (simple):** Root Directory `/`, Build Command `npm ci`, Start Command `npm start`. If your current start command is `npm run deploy`, that works too (it now starts the actual server rather than exiting).
+## Commands
 
-**Alternative:** Root Directory `/discord-bot`, Build Command `npm ci`, Start Command `npm start`.
+| Command | Who | What it does |
+|---|---|---|
+| `/update` | mods | opens a box, you type the update, it posts in #updates with the reactions |
+| `/post` | mods | posts or refreshes the rules, welcome message, bug guide |
+| `/setup` | admins | creates the missing channels and the Member role |
+| `/bug` | everyone | bug report form, lands in #bugs |
+| `/suggest` | everyone | idea form, lands in #suggestions with 👍 👎 |
+| `/players` | everyone | live player count from Roblox |
 
-**Railway Variables:** `DISCORD_TOKEN`, `DISCORD_CLIENT_SECRET`, `WEB_GUILD_ID` (strongly recommended), optionally `WEB_URL`, `SESSION_SECRET`, `ENABLE_PRESENCE_TRACKING=1`, `GAME_BRIDGE_SECRET`. Add a persistent Railway Volume mounted at `/app/data` or specify `DATA_DIR` for persistence.
+### Writing an update
 
-**OAuth2:** register `https://YOUR_RAILWAY_DOMAIN/auth/callback` in Discord Developer Portal → OAuth2 → Redirects.
-
-**Discord Presence:** Enable the privileged **Presence Intent** in Discord Developer Portal → Bot BEFORE setting `ENABLE_PRESENCE_TRACKING=1`. Voice tracking uses Guild Voice States. Members observed in the configured community enter rankings automatically. Members can opt out in Profile or through `/statistici` on Discord. Activity prior to deployment cannot be reconstructed.
-
-**RedM Persona Non Grata:** Copy `discord-bot/integrations/gameportal_bridge` to your RedM server resources and add `ensure gameportal_bridge` to `server.cfg`. Configure:
+Run `/update`. In the box:
 
 ```
-set gameportal_bridge_url "https://YOUR_RAILWAY_DOMAIN"
-set gameportal_bridge_secret "SAME_LONG_SECRET_AS_RAILWAY_GAME_BRIDGE_SECRET"
-ensure gameportal_bridge
+## 🎳 Bowling
+- first change
+- second change
+
+## 🥚 Eggs
+- another change
 ```
 
-Only Discord identifiers exposed by RedM are reported. The portal counts reported RedM playtime automatically unless a player has opted out. The first heartbeat starts the session; the next minute starts crediting time. The bridge requires administrator access to the actual RedM server. Without it the Persona Non Grata-only leaderboard stays empty (Discord game presence is separate).
+`##` line = section title, `-` line = bullet. Options: `preview` shows it only to you, `ping` turns the @everyone off, `image` adds a picture.
 
-Read `discord-bot/README.md` for detailed features, limitations and commands.
+## New bot, step by step
 
-## Design: reductions first
+1. discord.com/developers/applications > New Application > name it Egg.
+2. Bot tab: Reset Token and copy it straight into Railway (never into chat or git). Turn on **Server Members Intent** and **Message Content Intent**.
+3. OAuth2 > URL Generator: scopes `bot` and `applications.commands`. Permissions: Manage Roles, Manage Channels, Manage Messages, Moderate Members, View Channels, Send Messages, Embed Links, Attach Files, Add Reactions, Read Message History. Open the link and add it to the server.
+4. Discord > Settings > Advanced > Developer Mode on. Right click the server > Copy Server ID. That is `GUILD_ID`. The application ID on the General Information page is `CLIENT_ID`.
+5. Railway: new service from this repo. Variables: `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID`.
+6. In the server: drag the bot's role above **Member** (Server Settings > Roles), run `/setup`, then `/post everything`.
 
-The site's primary navigation is **Acasă · Reduceri · Gratis · Anunțuri · Wishlist**. The homepage shows deals first, including a contextual recommendation row; small rankings and events cards only appear after the deals. The full community feature set lives under a single low-emphasis `/#/comunitate` link near the footer and the homepage preview. It is grouped into three expandable categories rather than nine competing main pages. Old deep links remain available for bookmarks and Discord bot commands.
+## Notes
 
-## Privacy notice and controls
-
-Game activity and RedM player IDs are collected for the configured server without a mandatory website checkbox, **but Discord membership is not itself legal consent**. The operator needs an applicable legal basis and must give members transparent information about the data and its purpose before enabling collection. Announce the tracking in Discord server rules / an announcement. The site displays an explanation on the community page and in Profiles.
-
-Members can use `/statistici` to opt out, reactivate, or erase data. They can also opt out or delete data in Profile. Deleting data persists the exclusion so a fresh heartbeat cannot silently re-enrol them. DM alerts remain optional and off by default. Previously disabled profiles remain disabled rather than silently overriding a past privacy choice.
-
-Rankings are only as complete as the Discord Presence Intent, cached voice/presence events, and the RedM bridge allow. This build does not provide a legal compliance determination for your specific server.
-
-**Fonts:** The distributable uses system font fallbacks; no font binaries are included.
+- Commands are only registered in the server whose ID is in `GUILD_ID`, and the bot ignores every other server.
+- Texts live in `src/content.js`. Run `/post` again after editing, it updates the old message instead of posting a new one.
+- Allowed links and channel names are in `src/config.js`.
+- The welcome picture is drawn on the game art in `assets/`. Set `WELCOME_STYLE=3d` in Railway to use the 3D render version instead of the cartoon one.
+- `npm run card` draws a sample welcome picture to `test-card.png`.

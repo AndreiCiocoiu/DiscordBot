@@ -1,17 +1,16 @@
 {
-  "name": "gameportal-railway",
-  "version": "2.0.0",
-  "private": true,
-  "description": "Root wrapper for Railway: starts the Discord bot and the community website",
+  "name": "egg-bowling-bot",
+  "version": "1.0.0",
+  "description": "Discord bot for the Egg Bowling community server",
+  "main": "src/index.js",
   "scripts": {
-    "start": "node discord-bot/index.js",
-    "deploy": "node discord-bot/index.js"
+    "start": "node src/index.js",
+    "card": "node src/testCard.js"
   },
-  "engines": {
-    "node": ">=18"
-  },
+  "engines": { "node": ">=18" },
   "dependencies": {
-    "discord.js": "^14.27.0",
-    "dotenv": "^16.4.5"
+    "@fontsource/lilita-one": "^5.0.0",
+    "@napi-rs/canvas": "^0.1.53",
+    "discord.js": "^14.16.0"
   }
 }

@@ -1,0 +1,31 @@
+// Everything you might want to tweak lives here.
+module.exports = {
+  universeId: process.env.UNIVERSE_ID || '10784825148',
+  gameUrl: 'https://www.roblox.com/games/119796900303739',
+  groupUrl: 'https://www.roblox.com/communities/67659724',
+  gameName: 'Egg Bowling: 1 in 1,000,000',
+
+  color: 0xffc93c, // egg yolk yellow, used on every embed
+
+  // Channels are found by name (any channel whose name contains the word),
+  // so fancy names like "📜-rules" still work.
+  channels: {
+    welcome: 'welcome',
+    rules: 'rules',
+    updates: 'updates',
+    bugs: 'bugs',
+    suggestions: 'suggestions',
+  },
+
+  memberRole: 'Member',
+
+  // Links people can post without getting deleted.
+  allowedLinkHosts: [
+    'roblox.com', 'ro.blox.com',
+    'tiktok.com', 'youtube.com', 'youtu.be',
+    'tenor.com', 'giphy.com',
+    'discord.com', 'discordapp.com', 'discordapp.net',
+    // add your own invite here, or set EXTRA_LINK_HOSTS=discord.gg/yourcode in Railway
+    ...(process.env.EXTRA_LINK_HOSTS || '').split(',').map((x) => x.trim()).filter(Boolean),
+  ],
+};

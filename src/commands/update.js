@@ -1,0 +1,112 @@
+// /update  -> opens a box, you write the update, the bot posts it in #updates
+// Writing format inside the box:
+//   ## 🎳 Bowling        <- a section title
+//   - first change       <- a bullet
+//   - second change
+const {
+  SlashCommandBuilder, EmbedBuilder, ModalBuilder, TextInputBuilder,
+  TextInputStyle, ActionRowBuilder, PermissionFlagsBits,
+} = require('discord.js');
+const config = require('../config');
+const { updateFooter } = require('../content');
+const { findChannel, isStaff, say } = require('../util');
+
+const pending = new Map(); // userId -> { ping, preview, image }
+
+const data = new SlashCommandBuilder()
+  .setName('update')
+  .setDescription('Post a game update in the updates channel')
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+  .addBooleanOption((o) => o.setName('ping').setDescription('Ping @everyone (default yes)'))
+  .addBooleanOption((o) => o.setName('preview').setDescription('Only show it to me, do not post'))
+  .addAttachmentOption((o) => o.setName('image').setDescription('Optional picture under the update'));
+
+async function execute(interaction) {
+  if (!isStaff(interaction.member)) return say(interaction, 'Only mods can post updates.');
+  pending.set(interaction.user.id, {
+    ping: interaction.options.getBoolean('ping') !== false,
+    preview: interaction.options.getBoolean('preview') === true,
+    image: interaction.options.getAttachment('image')?.url || null,
+  });
+
+  const modal = new ModalBuilder().setCustomId('update:submit').setTitle('New update');
+  modal.addComponents(
+    new ActionRowBuilder().addComponents(
+      new TextInputBuilder()
+        .setCustomId('title').setLabel('Title').setStyle(TextInputStyle.Short)
+        .setPlaceholder('Update v186').setMaxLength(100).setRequired(true),
+    ),
+    new ActionRowBuilder().addComponents(
+      new TextInputBuilder()
+        .setCustomId('body').setLabel('What changed').setStyle(TextInputStyle.Paragraph)
+        .setPlaceholder('## 🎳 Bowling\n- first change\n- second change\n\n## 🥚 Eggs\n- ...')
+        .setMaxLength(4000).setRequired(true),
+    ),
+  );
+  return interaction.showModal(modal);
+}
+
+// turns the typed text into discord markdown
+function format(body) {
+  const out = [];
+  for (const raw of body.replace(/\r/g, '').split('\n')) {
+    const line = raw.trim();
+    if (!line) { out.push(''); continue; }
+    if (line.startsWith('#')) {
+      out.push('', '## ' + line.replace(/^#+\s*/, ''));
+    } else if (/^[-*•]\s*/.test(line)) {
+      out.push('- ' + line.replace(/^[-*•]\s*/, ''));
+    } else {
+      out.push(line);
+    }
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// embeds hold 4096 characters, so long updates are cut at section titles
+function chunks(text, limit) {
+  if (text.length <= limit) return [text];
+  const parts = text.split(/\n(?=## )/);
+  const out = [];
+  let cur = '';
+  for (const p of parts) {
+    if (cur && (cur + '\n' + p).length > limit) { out.push(cur); cur = p; }
+    else cur = cur ? cur + '\n' + p : p;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+async function submit(interaction) {
+  const opts = pending.get(interaction.user.id) || { ping: true, preview: false, image: null };
+  pending.delete(interaction.user.id);
+
+  const title = interaction.fields.getTextInputValue('title').trim();
+  const body = format(interaction.fields.getTextInputValue('body'));
+  const pieces = chunks(body, 3500);
+  pieces[pieces.length - 1] += updateFooter;
+
+  const embeds = pieces.map((text, i) => {
+    const e = new EmbedBuilder().setColor(config.color).setDescription(text);
+    if (i === 0) e.setTitle(title);
+    if (i === pieces.length - 1 && opts.image) e.setImage(opts.image);
+    return e;
+  });
+
+  if (opts.preview) {
+    return interaction.reply({ content: 'Preview (not posted):', embeds: embeds.slice(0, 10), ephemeral: true });
+  }
+
+  const channel = findChannel(interaction.guild, 'updates');
+  if (!channel) return say(interaction, 'I can\'t find an updates channel. Run /setup or name one "updates".');
+
+  const msg = await channel.send({
+    content: opts.ping ? '@everyone' : undefined,
+    embeds: embeds.slice(0, 10),
+    allowedMentions: { parse: opts.ping ? ['everyone'] : [] },
+  });
+  for (const emoji of ['✅', '👍', '👎']) await msg.react(emoji).catch(() => {});
+  return interaction.reply({ content: `Posted: ${msg.url}`, ephemeral: true });
+}
+
+module.exports = { data, execute, modals: { 'update:submit': submit }, format };
