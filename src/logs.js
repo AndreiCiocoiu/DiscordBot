@@ -27,17 +27,33 @@ function name(x) {
   return user.username && display !== user.username ? `${display} (@${user.username})` : display;
 }
 
-function logChannel(guild) {
-  return findChannel(guild, 'logs');
+// Two kinds of logs: 'mod' (what staff and the auto filter do to people) and 'server' (everything else).
+// Mod logs go to #mod-logs, the rest to #server-logs. With only one of them, mod logs use it too.
+// Mod logs can also fall back to #staff-chat. The server stream never lands in the wrong room.
+const MOD_KINDS = new Set(['ban', 'kick', 'mute', 'warn', 'staff']);
+
+function channelFor(guild, group) {
+  if (group === 'mod') {
+    return findChannel(guild, 'modlogs') || findChannel(guild, 'serverlogs') || findChannel(guild, 'staffchat');
+  }
+  return findChannel(guild, 'serverlogs');
+}
+
+function isLogChannel(channel) {
+  const g = channel && channel.guild;
+  if (!g) return false;
+  return ['modlogs', 'serverlogs'].some((k) => {
+    const c = findChannel(g, k);
+    return c && c.id === channel.id;
+  });
 }
 
 const quote = (t) => t.split('\n').map((l) => '> ' + l).join('\n');
 
 // fields: [['Member', 'Bob'], ['Reason', 'spam']]. Empty values are skipped.
-// fallback: also use #staff-chat when there is no logs channel (for staff actions, never for the firehose)
-async function post(guild, { emoji, title, kind = 'info', color, fields = [], fallback = false }) {
-  let ch = logChannel(guild);
-  if (!ch && fallback) ch = findChannel(guild, 'staffchat');
+// group: 'mod' or 'server' (default: from kind)
+async function post(guild, { emoji, title, kind = 'info', group, color, fields = [] }) {
+  const ch = channelFor(guild, group || (MOD_KINDS.has(kind) ? 'mod' : 'server'));
   if (!ch) return;
   try {
     if (!ready.has(ch.id)) {
@@ -65,4 +81,4 @@ async function post(guild, { emoji, title, kind = 'info', color, fields = [], fa
   }
 }
 
-module.exports = { post, name, logChannel, quiet, isQuiet, ignoreRoleFor, roleIgnored, COLORS };
+module.exports = { post, name, isLogChannel, channelFor, quiet, isQuiet, ignoreRoleFor, roleIgnored, COLORS };

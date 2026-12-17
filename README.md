@@ -11,7 +11,7 @@ Discord bot for the Egg Bowling server. Welcome picture, rules, updates, bug rep
 | `/check` | mods | shows which of your existing channels the bot found and can write in |
 | `/undo-setup` | admins | removes channels the very first version of `/setup` created by mistake (asks first) |
 | `/warn` `/warnings` `/mute` `/unmute` `/kick` `/ban` `/purge` `/slowmode` `/staff` | staff | moderation; every action is logged in the staff channel. Warnings are saved in `data/warnings.json` (set `DATA_DIR` to your Railway volume path to keep them across redeploys) |
-| `/staff-rooms` | admins | creates the private `#mod-logs` and `#staff-commands` rooms if they're missing (asks first) |
+| `/staff-rooms` | admins | creates the private `#mod-logs`, `#server-logs` and `#staff-commands` rooms if they're missing (asks first) |
 | `/lock` | admins | new people only see welcome + rules until they press the green button; shows the plan and asks first |
 | `/unlock` | admins | undoes `/lock` (asks first) |
 | `/bug` | everyone | bug report form, lands in #bugs |
@@ -52,9 +52,11 @@ Run `/update`. In the box:
 
 ## Logs
 
-Everything that happens is written to `#mod-logs` (or any channel named mod-logs, server-logs, staff-logs, mod-log, modlog, audit-log or logs), one line per event:
-
+Two private log rooms, one line per event in the form
 `[Member: Bob (@bob99)] / [By: Moft] / [Reason: begging] / [Duration: Permanent]`
 
-Covers joins, leaves, kicks, bans, unbans, mutes, nickname and role changes, deleted and edited messages, channels, roles, voice, invites, the auto filter and every staff command. "By" comes from the audit log, so give the bot **View Audit Log**. Without it the logs still work but don't say who did it.
-Mod actions fall back to `#staff-chat` if there is no logs channel; the full stream never does.
+- **#mod-logs** (also: moderation-logs, mod-log, modlog, staff-logs): bans, unbans, kicks, mutes, warnings, purges, slowmode, auto mutes, removed links and every staff command.
+- **#server-logs** (also: activity-logs, member-logs, audit-log, logs): joins, leaves, edited and deleted messages, nicknames, role and channel changes, voice, invites, members accepting the rules.
+
+"By" comes from the audit log, so give the bot **View Audit Log**. If there is no #mod-logs the moderation lines go to #server-logs, then to #staff-chat. The server stream only ever goes to #server-logs.
+`/staff-rooms` creates whatever is missing (#mod-logs, #server-logs, #staff-commands) after asking.

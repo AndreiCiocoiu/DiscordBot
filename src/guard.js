@@ -36,7 +36,7 @@ async function check(message) {
   if (links.some((l) => !linkAllowed(l))) {
     await message.delete().catch(() => {});
     logs.post(message.guild, {
-      emoji: '🔗', title: 'Link removed', kind: 'delete',
+      emoji: '🔗', title: 'Link removed', kind: 'delete', group: 'mod',
       fields: [['Member', logs.name(message.member)], ['Channel', '#' + message.channel.name], ['Reason', 'Link not on the allowed list'], ['Message', text]],
     });
     return tell(message.channel, `${message.author}, links need a mod's ok first.`);

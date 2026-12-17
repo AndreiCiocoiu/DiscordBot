@@ -64,7 +64,7 @@ function need(interaction, perm) {
 // A mod action in the log format: [Member: Bob] / [By: Moft] / [Reason: ...] / extras
 async function log(guild, { emoji, title, kind, target, mod, reason, fields = [] }) {
   return logs.post(guild, {
-    emoji, title, kind, fallback: true,
+    emoji, title, kind, group: 'mod',
     fields: [['Member', target ? logs.name(target) : null], ['By', logs.name(mod)], ['Reason', reason], ...fields],
   });
 }

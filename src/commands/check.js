@@ -17,7 +17,8 @@ const LABELS = {
   bugs: 'bug reports (/bug)',
   suggestions: 'suggestions (/suggest)',
   general: 'general',
-  logs: 'logs (everything that happens)',
+  modlogs: 'moderation logs (bans, mutes, warnings, staff commands)',
+  serverlogs: 'server logs (joins, messages, roles, channels)',
   staffcommands: 'staff commands room',
   staffchat: 'staff chat',
 };

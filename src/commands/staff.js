@@ -35,14 +35,14 @@ function cheatSheet() {
           '`/update` write a game update (opens a form)\n' +
           '`/post rules | welcome | codes | bug guide | everything` post or refresh the fixed messages\n' +
           '`/check` shows which channels I found\n' +
-          '`/staff-rooms` creates the private logs and staff commands rooms (admins)',
+          '`/staff-rooms` creates the private log rooms and the staff commands room (admins)',
       },
       {
         name: 'Admins only',
         value: '`/lock` and `/unlock` hide or open the server until people accept the rules\n`/undo-setup` removes the extra channels from the old setup',
       },
     )
-    .setFooter({ text: 'Everything you do with these is written to the logs channel.' });
+    .setFooter({ text: 'Everything you do with these is written to the logs channels.' });
 }
 
 async function execute(interaction) {

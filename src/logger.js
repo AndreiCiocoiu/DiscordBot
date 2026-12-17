@@ -24,7 +24,7 @@ function attach(client, guildId) {
   const mine = (guild) => guild && guild.id === guildId;
   const me = () => client.user.id;
   const fromMe = (entry) => entry && entry.executorId === me();
-  const isLogs = (c) => c && logs.logChannel(c.guild) && logs.logChannel(c.guild).id === c.id;
+  const isLogs = (c) => logs.isLogChannel(c);
   const safe = (fn) => async (...a) => { try { await fn(...a); } catch (e) { console.warn('logger:', e.message); } };
 
   client.on(Events.GuildMemberAdd, safe(async (m) => {
@@ -66,7 +66,7 @@ function attach(client, guildId) {
     if (!mine(ban.guild)) return;
     const e = await audit(ban.guild, A.MemberBanRemove, ban.user.id);
     await logs.post(ban.guild, {
-      emoji: '🕊️', title: 'Unbanned', kind: 'join',
+      emoji: '🕊️', title: 'Unbanned', kind: 'join', group: 'mod',
       fields: [['Member', logs.name(ban.user)], ['By', e ? logs.name(e.executor) : null]],
     });
   }));
@@ -82,7 +82,7 @@ function attach(client, guildId) {
       if (!fromMe(e)) {
         const muted = now && now > Date.now();
         await logs.post(after.guild, {
-          emoji: muted ? '🔇' : '🔊', title: muted ? 'Muted' : 'Mute removed', kind: muted ? 'mute' : 'join',
+          emoji: muted ? '🔇' : '🔊', title: muted ? 'Muted' : 'Mute removed', kind: muted ? 'mute' : 'join', group: 'mod',
           fields: [['Member', who], ['By', e ? logs.name(e.executor) : null], ['Reason', e && e.reason], ['Until', muted ? `<t:${Math.floor(now / 1000)}:f>` : null]],
         });
       }

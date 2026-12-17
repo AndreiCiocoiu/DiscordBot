@@ -1,4 +1,4 @@
-// /staff-rooms -> creates two private rooms for staff: #mod-logs (the bot writes everything that happens)
+// /staff-rooms -> creates private rooms for staff: #mod-logs (moderation), #server-logs (everything else)
 // and #staff-commands (where staff use the bot). It only creates what's missing, shows you the plan first,
 // and does nothing until you press Confirm.
 const {
@@ -24,7 +24,8 @@ function staffCategory(guild) {
 
 function wanted(guild) {
   return [
-    { key: 'logs', name: 'mod-logs', exists: findChannel(guild, 'logs'), topic: 'Everything that happens in the server, written by the bot. Read only.' },
+    { key: 'modlogs', name: 'mod-logs', exists: findChannel(guild, 'modlogs'), topic: 'Moderation: bans, kicks, mutes, warnings, purges and every staff command. Written by the bot, read only.' },
+    { key: 'serverlogs', name: 'server-logs', exists: findChannel(guild, 'serverlogs'), topic: 'Everything else: joins, leaves, edited and deleted messages, roles, channels, voice, invites. Written by the bot, read only.' },
     { key: 'staffcommands', name: 'staff-commands', exists: findChannel(guild, 'staffcommands'), topic: 'Use the bot commands here. /staff shows the list.' },
   ];
 }
@@ -40,7 +41,7 @@ async function execute(interaction) {
   const text = [
     ...list.map((w) => (w.exists ? `• ${w.exists} already exists, I'll use it` : `• Create **#${w.name}**${cat ? ` in ${cat.name}` : ''}`)),
     '',
-    missing.length ? 'New rooms are hidden from everyone except staff roles and me. #mod-logs is read only. Nothing else is touched.' : 'Nothing to create.',
+    missing.length ? 'New rooms are hidden from everyone except staff roles and me. The two log rooms are read only. Nothing else is touched.' : 'Nothing to create.',
   ].join('\n');
   if (!missing.length) return say(interaction, text);
   pending.add(interaction.user.id);
@@ -63,7 +64,7 @@ async function confirm(interaction) {
   try {
     for (const w of wanted(guild)) {
       if (w.exists) { out.push(`${w.exists} (already there)`); continue; }
-      const readOnly = w.key === 'logs';
+      const readOnly = w.key !== 'staffcommands';
       const overwrites = [
         { id: guild.roles.everyone.id, deny: [P.ViewChannel] },
         { id: me.id, allow: [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.AddReactions, P.ReadMessageHistory, P.ManageMessages] },
@@ -82,8 +83,11 @@ async function confirm(interaction) {
         const msg = await ch.send({ embeds: [staff.cheatSheet()] }).catch(() => null);
         if (msg) await msg.pin().catch(() => {});
       }
-      if (w.key === 'logs') {
-        await ch.send('Logs are on. Joins, leaves, bans, mutes, edited and deleted messages, role and channel changes and every staff command show up here.').catch(() => {});
+      if (w.key === 'modlogs') {
+        await ch.send('Moderation log. Bans, kicks, mutes, warnings, purges, auto mutes, removed links and every staff command show up here.').catch(() => {});
+      }
+      if (w.key === 'serverlogs') {
+        await ch.send('Server log. Joins, leaves, edited and deleted messages, nickname, role and channel changes, voice and invites show up here.').catch(() => {});
       }
     }
   } catch (e) {

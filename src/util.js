@@ -3,7 +3,7 @@ const { PermissionFlagsBits, MessageFlags } = require('discord.js');
 const EPHEMERAL = MessageFlags.Ephemeral;
 const config = require('./config');
 
-const EXACT_ONLY = new Set(['logs', 'staffcommands', 'staffchat']);
+const EXACT_ONLY = new Set(['modlogs', 'serverlogs', 'staffcommands', 'staffchat']);
 
 // find a channel by the word it contains, or by an id in an env var (CHANNEL_RULES=123...)
 function findChannel(guild, key) {
