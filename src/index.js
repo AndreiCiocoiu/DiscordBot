@@ -56,15 +56,25 @@ async function registerCommands() {
   }
 }
 
+// The status under the bot's name. Rotates every minute; numbers refresh every 5 minutes.
+// While the game is private Roblox hides its numbers, so it says "coming soon" instead of "0 in game".
+let latest = null;
+let tick = 0;
+function statusLines() {
+  const n = (x) => x.toLocaleString('en-GB');
+  if (!latest || latest.hidden) return ['🥚 Egg Bowling · coming soon', '🎳 1 in 1,000,000 · stay tuned'];
+  const first = latest.playing > 0 ? `🥚 Egg Bowling · ${n(latest.playing)} playing now` : '🥚 Egg Bowling · be the first in';
+  return [first, `⭐ ${n(latest.favorites)} favourites · play on Roblox`];
+}
 async function updateStatus() {
   try {
-    const s = await stats();
-    client.user.setPresence({
-      activities: [{ name: `Egg Bowling (${s.playing.toLocaleString('en-GB')} in game)`, type: ActivityType.Playing }],
-    });
+    if (tick % 5 === 0) latest = await stats();
   } catch (e) {
     console.warn('status update failed:', e.message);
   }
+  const lines = statusLines();
+  client.user.setPresence({ activities: [{ name: lines[tick % lines.length], type: ActivityType.Playing }] });
+  tick++;
 }
 
 client.once(Events.ClientReady, async () => {
@@ -79,7 +89,7 @@ client.once(Events.ClientReady, async () => {
     }
   }
   updateStatus();
-  setInterval(updateStatus, 5 * 60 * 1000);
+  setInterval(updateStatus, 60 * 1000);
   // fill the member cache so role and nickname changes can show before/after
   const guild = client.guilds.cache.get(GUILD_ID);
   if (guild) guild.members.fetch().catch((e) => console.warn('member fetch failed:', e.message));
