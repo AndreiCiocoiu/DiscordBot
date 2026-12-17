@@ -10,6 +10,8 @@ Discord bot for the Egg Bowling server. Welcome picture, rules, updates, bug rep
 | `/post` | mods | posts or refreshes the rules, welcome message, bug guide |
 | `/check` | mods | shows which of your existing channels the bot found and can write in |
 | `/undo-setup` | admins | removes channels the very first version of `/setup` created by mistake (asks first) |
+| `/lock` | admins | new people only see welcome + rules until they press the green button; shows the plan and asks first |
+| `/unlock` | admins | undoes `/lock` (asks first) |
 | `/bug` | everyone | bug report form, lands in #bugs |
 | `/suggest` | everyone | idea form, lands in #suggestions with 👍 👎 |
 | `/players` | everyone | live player count from Roblox |

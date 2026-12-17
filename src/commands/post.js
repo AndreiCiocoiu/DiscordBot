@@ -57,7 +57,7 @@ const target = { rules: 'rules', welcome: 'welcome', bugs: 'bugs' };
 
 async function publish(guild, what) {
   const channel = findChannel(guild, target[what]);
-  if (!channel) return `${what}: no ${target[what]} channel found, run /setup first`;
+  if (!channel) return `${what}: no ${target[what]} channel found, run /check to see what I found`;
   if (!(await ensureBotAccess(channel))) {
     return `${what}: I can't write in ${channel}. Open the channel > Edit Channel > Permissions, add my role and allow Send Messages, Embed Links, Add Reactions, Read Message History (or give my role Administrator).`;
   }
@@ -101,4 +101,4 @@ async function accept(interaction) {
   return say(interaction, 'You are in. The rest of the server is open now.');
 }
 
-module.exports = { data, execute, buttons: { 'rules:accept': accept } };
+module.exports = { data, execute, publish, buttons: { 'rules:accept': accept } };

@@ -33,7 +33,7 @@ const punishments =
 const welcome =
   'This is the server for **Egg Bowling: 1 in 1,000,000** on Roblox. Updates, bug reports, rare hatches and general chat all live here.\n\n' +
   'Join the Moft Studio group on Roblox too, there\'s a free reward for it in the game.\n\n' +
-  'Read the rules and say hi in #general.';
+  'Read the rules and press the green button under them. That opens the rest of the server.';
 
 const bugGuide =
   'Found a bug? Use **/bug** and fill in the three boxes:\n' +

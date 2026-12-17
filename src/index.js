@@ -110,7 +110,7 @@ client.on(Events.GuildMemberAdd, async (member) => {
     });
     const rules = findChannel(member.guild, 'rules');
     await channel.send({
-      content: `hey ${member}, welcome in.${rules ? ` Have a read of ${rules} first.` : ''}`,
+      content: `hey ${member}, welcome in.${rules ? ` Read ${rules} and press the green button to open the rest of the server.` : ''}`,
       files: [new AttachmentBuilder(png, { name: 'welcome.png' })],
       allowedMentions: { users: [member.id] },
     });
