@@ -24,8 +24,8 @@ function staffCategory(guild) {
 
 function wanted(guild) {
   return [
-    { key: 'modlogs', name: 'mod-logs', exists: findChannel(guild, 'modlogs'), topic: 'Moderation: bans, kicks, mutes, warnings, purges and every staff command. Written by the bot, read only.' },
-    { key: 'serverlogs', name: 'server-logs', exists: findChannel(guild, 'serverlogs'), topic: 'Everything else: joins, leaves, edited and deleted messages, roles, channels, voice, invites. Written by the bot, read only.' },
+    { key: 'modlogs', name: 'mod-logs', exists: findChannel(guild, 'modlogs'), topic: 'Moderation: bans, kicks, mutes, warnings, purges, auto mutes, removed links. Written by the bot, read only.' },
+    { key: 'serverlogs', name: 'server-logs', exists: findChannel(guild, 'serverlogs'), topic: 'Everything else: joins, leaves, edited and deleted messages, roles, channels, voice, invites and every staff command run. Written by the bot, read only.' },
     { key: 'staffcommands', name: 'staff-commands', exists: findChannel(guild, 'staffcommands'), topic: 'Use the bot commands here. /staff shows the list.' },
   ];
 }
@@ -84,10 +84,10 @@ async function confirm(interaction) {
         if (msg) await msg.pin().catch(() => {});
       }
       if (w.key === 'modlogs') {
-        await ch.send('Moderation log. Bans, kicks, mutes, warnings, purges, auto mutes, removed links and every staff command show up here.').catch(() => {});
+        await ch.send('Moderation log. Bans, kicks, mutes, warnings, purges, auto mutes and removed links show up here.').catch(() => {});
       }
       if (w.key === 'serverlogs') {
-        await ch.send('Server log. Joins, leaves, edited and deleted messages, nickname, role and channel changes, voice and invites show up here.').catch(() => {});
+        await ch.send('Server log. Joins, leaves, edited and deleted messages, nickname, role and channel changes, voice, invites and every staff command show up here.').catch(() => {});
       }
     }
   } catch (e) {

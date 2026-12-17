@@ -55,8 +55,8 @@ Run `/update`. In the box:
 Two private log rooms, one line per event in the form
 `[Member: Bob (@bob99)] / [By: Moft] / [Reason: begging] / [Duration: Permanent]`
 
-- **#mod-logs** (also: moderation-logs, mod-log, modlog, staff-logs): bans, unbans, kicks, mutes, warnings, purges, slowmode, auto mutes, removed links and every staff command.
-- **#server-logs** (also: activity-logs, member-logs, audit-log, logs): joins, leaves, edited and deleted messages, nicknames, role and channel changes, voice, invites, members accepting the rules.
+- **#mod-logs** (also: moderation-logs, mod-log, modlog, staff-logs): bans, unbans, kicks, mutes, warnings, purges, slowmode, auto mutes and removed links.
+- **#server-logs** (also: activity-logs, member-logs, audit-log, logs): joins, leaves, edited and deleted messages, nicknames, role and channel changes, voice, invites, members accepting the rules, and every staff command that was run.
 
 "By" comes from the audit log, so give the bot **View Audit Log**. If there is no #mod-logs the moderation lines go to #server-logs, then to #staff-chat. The server stream only ever goes to #server-logs.
 `/staff-rooms` creates whatever is missing (#mod-logs, #server-logs, #staff-commands) after asking.

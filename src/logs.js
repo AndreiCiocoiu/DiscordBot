@@ -27,10 +27,10 @@ function name(x) {
   return user.username && display !== user.username ? `${display} (@${user.username})` : display;
 }
 
-// Two kinds of logs: 'mod' (what staff and the auto filter do to people) and 'server' (everything else).
+// Two kinds of logs: 'mod' (bans, kicks, mutes, warnings and so on) and 'server' (everything else, including which staff command was run).
 // Mod logs go to #mod-logs, the rest to #server-logs. With only one of them, mod logs use it too.
 // Mod logs can also fall back to #staff-chat. The server stream never lands in the wrong room.
-const MOD_KINDS = new Set(['ban', 'kick', 'mute', 'warn', 'staff']);
+const MOD_KINDS = new Set(['ban', 'kick', 'mute', 'warn']) // staff commands themselves go to the server logs;
 
 function channelFor(guild, group) {
   if (group === 'mod') {
