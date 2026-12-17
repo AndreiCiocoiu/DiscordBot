@@ -31,7 +31,7 @@ async function execute(interaction) {
   await member.timeout(minutes * 60 * 1000, `${interaction.user.tag}: ${reason}`);
   const label = minutes >= 1440 ? `${minutes / 1440} day(s)` : minutes >= 60 ? `${minutes / 60} hour(s)` : `${minutes} minutes`;
   await m.dm(user, `You've been muted in the Egg Bowling server for ${label}: ${reason}`);
-  await m.log(interaction.guild, { title: 'Muted', color: 0xff9f43, target: user, mod: interaction.user, reason, extra: `**For:** ${label}` });
+  await m.log(interaction.guild, { emoji: '🔇', title: 'Muted', kind: 'mute', target: user, mod: interaction.user, reason, fields: [['Duration', label]] });
   return say(interaction, `Muted ${user} for ${label}.`);
 }
 

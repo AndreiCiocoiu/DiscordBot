@@ -20,7 +20,7 @@ async function execute(interaction) {
   const count = m.addWarning(user.id, interaction.user.id, reason);
   const rules = findChannel(interaction.guild, 'rules');
   const sent = await m.dm(user, `You got a warning in the Egg Bowling server: ${reason}\nThe rules are in ${rules ? '#' + rules.name : 'the rules channel'}. Next time it could be a mute.`);
-  await m.log(interaction.guild, { title: `Warning #${count}`, color: 0xffc93c, target: user, mod: interaction.user, reason });
+  await m.log(interaction.guild, { emoji: '⚠️', title: 'Warning', kind: 'warn', target: user, mod: interaction.user, reason, fields: [['Warning', `#${count}`]] });
   const hint = count >= 3 ? '\nThat\'s 3 or more warnings, think about a /mute.' : '';
   return say(interaction, `Warned ${user}. That's warning #${count} for them.${sent ? '' : ' (Their DMs are closed, they didn\'t get the message.)'}${hint}`);
 }

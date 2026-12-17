@@ -15,7 +15,7 @@ async function execute(interaction) {
   if (!member) return say(interaction, 'That person isn\'t in the server.');
   if (!member.isCommunicationDisabled()) return say(interaction, 'They aren\'t muted.');
   await member.timeout(null, `unmuted by ${interaction.user.tag}`);
-  await m.log(interaction.guild, { title: 'Unmuted', color: 0x57f287, target: user, mod: interaction.user });
+  await m.log(interaction.guild, { emoji: '🔊', title: 'Unmuted', kind: 'join', target: user, mod: interaction.user });
   return say(interaction, `Unmuted ${user}.`);
 }
 

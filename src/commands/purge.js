@@ -2,6 +2,7 @@
 const { SlashCommandBuilder, PermissionFlagsBits: P } = require('discord.js');
 const { say, EPHEMERAL } = require('../util');
 const m = require('../modlog');
+const logs = require('../logs');
 
 const data = new SlashCommandBuilder()
   .setName('purge')
@@ -24,8 +25,9 @@ async function execute(interaction) {
       toDelete = [...recent.filter((x) => x.author.id === user.id).values()].slice(0, amount);
       if (!toDelete.length) return interaction.editReply('No recent messages from them here.');
     }
+    logs.quiet(5000); // the purge itself gets one log line, not two
     const done = await channel.bulkDelete(toDelete, true);
-    await m.log(interaction.guild, { title: 'Purge', target: user || interaction.user, mod: interaction.user, extra: `**Channel:** ${channel}\n**Deleted:** ${done.size}` });
+    await m.log(interaction.guild, { emoji: '🧹', title: 'Purge', kind: 'delete', target: user, mod: interaction.user, fields: [['Channel', '#' + channel.name], ['Deleted', done.size]] });
     return interaction.editReply(`Deleted ${done.size} message(s).${done.size < amount && !user ? ' (Anything older than 14 days can\'t be bulk deleted.)' : ''}`);
   } catch (e) {
     return interaction.editReply('I couldn\'t delete there. I need Manage Messages in this channel.');

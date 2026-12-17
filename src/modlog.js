@@ -1,9 +1,8 @@
-// Warnings are kept in a small json file; every mod action is also posted to the staff log channel.
+// Warnings are kept in a small json file; every mod action is also written to the logs channel.
 const fs = require('fs');
 const path = require('path');
-const { EmbedBuilder, PermissionFlagsBits: P } = require('discord.js');
-const config = require('./config');
-const { findChannel, ensureBotAccess } = require('./util');
+const { PermissionFlagsBits: P } = require('discord.js');
+const logs = require('./logs');
 
 // On Railway, point DATA_DIR at the volume's mount path so warnings survive a redeploy.
 const DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
@@ -62,22 +61,12 @@ function need(interaction, perm) {
   return interaction.memberPermissions.has(perm);
 }
 
-async function log(guild, { title, color, target, mod, reason, extra }) {
-  const channel = findChannel(guild, 'modlog');
-  if (!channel) return;
-  try {
-    if (!(await ensureBotAccess(channel))) return;
-    const lines = [
-      `**Who:** ${target} (${target.tag || target.user?.tag || target.id})`,
-      `**By:** ${mod}`,
-      reason ? `**Reason:** ${reason}` : null,
-      extra || null,
-    ].filter(Boolean);
-    const embed = new EmbedBuilder().setColor(color || config.color).setTitle(title).setDescription(lines.join('\n')).setTimestamp();
-    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
-  } catch (e) {
-    console.warn('modlog:', e.message);
-  }
+// A mod action in the log format: [Member: Bob] / [By: Moft] / [Reason: ...] / extras
+async function log(guild, { emoji, title, kind, target, mod, reason, fields = [] }) {
+  return logs.post(guild, {
+    emoji, title, kind, fallback: true,
+    fields: [['Member', target ? logs.name(target) : null], ['By', logs.name(mod)], ['Reason', reason], ...fields],
+  });
 }
 
 async function dm(user, text) {

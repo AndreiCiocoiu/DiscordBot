@@ -16,7 +16,7 @@ async function execute(interaction) {
   } catch (e) {
     return say(interaction, 'I couldn\'t change that. I need Manage Channels here.');
   }
-  await m.log(interaction.guild, { title: 'Slowmode', target: interaction.user, mod: interaction.user, extra: `**Channel:** ${interaction.channel}\n**Now:** ${s ? s + ' seconds' : 'off'}` });
+  await m.log(interaction.guild, { emoji: '🐌', title: 'Slowmode', kind: 'channel', mod: interaction.user, fields: [['Channel', '#' + interaction.channel.name], ['Now', s ? s + ' seconds' : 'off']] });
   return say(interaction, s ? `Slowmode is ${s} seconds in this channel.` : 'Slowmode is off.');
 }
 

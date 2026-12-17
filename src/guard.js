@@ -1,6 +1,7 @@
 // light auto-moderation: unknown links, repeated messages, mass pings
 const { PermissionFlagsBits } = require('discord.js');
 const config = require('./config');
+const logs = require('./logs');
 
 const recent = new Map(); // userId -> [{ t, text }]
 const LINK = /(https?:\/\/[^\s<>]+|discord\.gg\/\S+|www\.[^\s<>]+)/gi;
@@ -34,6 +35,10 @@ async function check(message) {
   const links = text.match(LINK) || [];
   if (links.some((l) => !linkAllowed(l))) {
     await message.delete().catch(() => {});
+    logs.post(message.guild, {
+      emoji: '🔗', title: 'Link removed', kind: 'delete',
+      fields: [['Member', logs.name(message.member)], ['Channel', '#' + message.channel.name], ['Reason', 'Link not on the allowed list'], ['Message', text]],
+    });
     return tell(message.channel, `${message.author}, links need a mod's ok first.`);
   }
 
@@ -41,6 +46,10 @@ async function check(message) {
   if (message.mentions.users.size >= 5 || message.mentions.everyone) {
     await message.delete().catch(() => {});
     await message.member.timeout(10 * 60 * 1000, 'mass ping').catch(() => {});
+    logs.post(message.guild, {
+      emoji: '🔇', title: 'Auto mute', kind: 'mute',
+      fields: [['Member', logs.name(message.member)], ['By', 'Auto filter'], ['Reason', 'Mass ping'], ['Duration', '10 minutes'], ['Channel', '#' + message.channel.name]],
+    });
     return tell(message.channel, `${message.author} got a 10 minute timeout for mass pinging.`);
   }
 
@@ -58,6 +67,10 @@ async function check(message) {
     }
     recent.delete(message.author.id);
     await message.member.timeout(10 * 60 * 1000, 'spam').catch(() => {});
+    logs.post(message.guild, {
+      emoji: '🔇', title: 'Auto mute', kind: 'mute',
+      fields: [['Member', logs.name(message.member)], ['By', 'Auto filter'], ['Reason', 'Spam'], ['Duration', '10 minutes'], ['Channel', '#' + message.channel.name]],
+    });
     return tell(message.channel, `${message.author} got a 10 minute timeout for spamming.`);
   }
 }

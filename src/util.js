@@ -3,6 +3,8 @@ const { PermissionFlagsBits, MessageFlags } = require('discord.js');
 const EPHEMERAL = MessageFlags.Ephemeral;
 const config = require('./config');
 
+const EXACT_ONLY = new Set(['logs', 'staffcommands', 'staffchat']);
+
 // find a channel by the word it contains, or by an id in an env var (CHANNEL_RULES=123...)
 function findChannel(guild, key) {
   const envId = process.env['CHANNEL_' + key.toUpperCase()];
@@ -18,6 +20,7 @@ function findChannel(guild, key) {
     const hit = text.find((c) => c.name === w || plain(c.name) === w);
     if (hit) return hit;
   }
+  if (EXACT_ONLY.has(key)) return null;
   for (const w of words) {
     const hit = text.find((c) => c.name.toLowerCase().includes(w));
     if (hit) return hit;

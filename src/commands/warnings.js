@@ -15,7 +15,7 @@ async function execute(interaction) {
   const user = interaction.options.getUser('user');
   if (interaction.options.getBoolean('clear')) {
     const n = m.clearWarnings(user.id);
-    await m.log(interaction.guild, { title: 'Warnings cleared', target: user, mod: interaction.user, extra: `${n} removed` });
+    await m.log(interaction.guild, { emoji: '🧽', title: 'Warnings cleared', kind: 'warn', target: user, mod: interaction.user, fields: [['Removed', n]] });
     return say(interaction, `Cleared ${n} warning(s) for ${user}.`);
   }
   const list = m.getWarnings(user.id);

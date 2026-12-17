@@ -8,9 +8,8 @@ const data = new SlashCommandBuilder()
   .setDescription('List the staff commands')
   .setDefaultMemberPermissions(P.ModerateMembers);
 
-async function execute(interaction) {
-  if (!interaction.memberPermissions.has(P.ModerateMembers)) return say(interaction, 'Staff only.');
-  const embed = new EmbedBuilder()
+function cheatSheet() {
+  return new EmbedBuilder()
     .setColor(config.color)
     .setTitle('Staff commands')
     .addFields(
@@ -35,15 +34,20 @@ async function execute(interaction) {
         value:
           '`/update` write a game update (opens a form)\n' +
           '`/post rules | welcome | codes | bug guide | everything` post or refresh the fixed messages\n' +
-          '`/check` shows which channels I found',
+          '`/check` shows which channels I found\n' +
+          '`/staff-rooms` creates the private logs and staff commands rooms (admins)',
       },
       {
         name: 'Admins only',
         value: '`/lock` and `/unlock` hide or open the server until people accept the rules\n`/undo-setup` removes the extra channels from the old setup',
       },
     )
-    .setFooter({ text: 'Everything you do with these is logged in the staff log channel.' });
-  return interaction.reply({ embeds: [embed], flags: EPHEMERAL });
+    .setFooter({ text: 'Everything you do with these is written to the logs channel.' });
 }
 
-module.exports = { data, execute };
+async function execute(interaction) {
+  if (!interaction.memberPermissions.has(P.ModerateMembers)) return say(interaction, 'Staff only.');
+  return interaction.reply({ embeds: [cheatSheet()], flags: EPHEMERAL });
+}
+
+module.exports = { data, execute, cheatSheet };

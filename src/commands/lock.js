@@ -7,6 +7,7 @@ const config = require('../config');
 const { say, EPHEMERAL } = require('../util');
 const { plan, botAccess, names, findMemberRole } = require('../gate');
 const post = require('./post');
+const logs = require('../logs');
 
 const data = new SlashCommandBuilder()
   .setName('lock')
@@ -50,6 +51,8 @@ async function confirm(interaction) {
   const guild = interaction.guild;
   const me = guild.members.me;
   await interaction.update({ content: 'Working on it...', components: [] });
+  logs.quiet(5 * 60 * 1000); // don't write a log line for every role and channel this changes
+  logs.post(guild, { emoji: '🔒', title: 'Server locked', kind: 'staff', fields: [['By', logs.name(interaction.member)], ['What', 'Channels hidden until people accept the rules']] });
   const progress = (t) => interaction.editReply({ content: t, components: [] }).catch(() => {});
   try {
     // 1. the role

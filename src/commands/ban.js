@@ -29,7 +29,7 @@ async function execute(interaction) {
     await m.dm(user, `You were banned from the Egg Bowling server: ${reason}`);
   }
   await interaction.guild.members.ban(user.id, { reason: `${interaction.user.tag}: ${reason}`, deleteMessageSeconds: days * 86400 });
-  await m.log(interaction.guild, { title: 'Banned', color: 0xe74c3c, target: user, mod: interaction.user, reason });
+  await m.log(interaction.guild, { emoji: '🔨', title: 'Banned', kind: 'ban', target: user, mod: interaction.user, reason, fields: [['Duration', 'Permanent']] });
   return say(interaction, `Banned ${user}.`);
 }
 

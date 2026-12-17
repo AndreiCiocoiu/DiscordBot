@@ -11,6 +11,7 @@ Discord bot for the Egg Bowling server. Welcome picture, rules, updates, bug rep
 | `/check` | mods | shows which of your existing channels the bot found and can write in |
 | `/undo-setup` | admins | removes channels the very first version of `/setup` created by mistake (asks first) |
 | `/warn` `/warnings` `/mute` `/unmute` `/kick` `/ban` `/purge` `/slowmode` `/staff` | staff | moderation; every action is logged in the staff channel. Warnings are saved in `data/warnings.json` (set `DATA_DIR` to your Railway volume path to keep them across redeploys) |
+| `/staff-rooms` | admins | creates the private `#mod-logs` and `#staff-commands` rooms if they're missing (asks first) |
 | `/lock` | admins | new people only see welcome + rules until they press the green button; shows the plan and asks first |
 | `/unlock` | admins | undoes `/lock` (asks first) |
 | `/bug` | everyone | bug report form, lands in #bugs |
@@ -48,3 +49,12 @@ Run `/update`. In the box:
 - The bot uses the channels you already have (welcome, rules, updates, bug-reports, suggestions, general). Names with emoji are fine. It never creates channels. Allowed links and channel names are in `src/config.js`.
 - The welcome picture is drawn on the game art in `assets/`. Set `WELCOME_STYLE=3d` in Railway to use the 3D render version instead of the cartoon one.
 - `npm run card` draws a sample welcome picture to `test-card.png`.
+
+## Logs
+
+Everything that happens is written to `#mod-logs` (or any channel named mod-logs, server-logs, staff-logs, mod-log, modlog, audit-log or logs), one line per event:
+
+`[Member: Bob (@bob99)] / [By: Moft] / [Reason: begging] / [Duration: Permanent]`
+
+Covers joins, leaves, kicks, bans, unbans, mutes, nickname and role changes, deleted and edited messages, channels, roles, voice, invites, the auto filter and every staff command. "By" comes from the audit log, so give the bot **View Audit Log**. Without it the logs still work but don't say who did it.
+Mod actions fall back to `#staff-chat` if there is no logs channel; the full stream never does.

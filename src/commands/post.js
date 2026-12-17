@@ -6,6 +6,7 @@ const {
 const config = require('../config');
 const content = require('../content');
 const { findChannel, findMemberRole, isStaff, say, ensureBotAccess, EPHEMERAL } = require('../util');
+const logs = require('../logs');
 
 const data = new SlashCommandBuilder()
   .setName('post')
@@ -104,7 +105,9 @@ async function accept(interaction) {
   if (!role) return say(interaction, 'There is no Member role yet. Tell a mod.');
   if (interaction.member.roles.cache.has(role.id)) return say(interaction, 'You are already in. Have fun.');
   try {
+    logs.ignoreRoleFor(interaction.member.id);
     await interaction.member.roles.add(role, 'accepted the rules');
+    logs.post(interaction.guild, { emoji: '✅', title: 'Accepted the rules', kind: 'join', fields: [['Member', logs.name(interaction.member)]] });
   } catch (e) {
     return say(interaction, 'I couldn\'t give you the role. Tell a mod (my role has to sit above Member).');
   }

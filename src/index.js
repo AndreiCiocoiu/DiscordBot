@@ -1,13 +1,14 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  Client, GatewayIntentBits, Events, REST, Routes, ActivityType, AttachmentBuilder,
+  Client, GatewayIntentBits, Events, REST, Routes, ActivityType, AttachmentBuilder, Partials,
 } = require('discord.js');
 const config = require('./config');
 const { findChannel, ensureBotAccess, EPHEMERAL } = require('./util');
 const { welcomeCard } = require('./card');
 const { stats } = require('./roblox');
 const guard = require('./guard');
+const logger = require('./logger');
 
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
@@ -21,8 +22,13 @@ const client = new Client({
     GatewayIntentBits.GuildMembers, // needed for the welcome picture
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent, // needed for the link / spam filter
+    GatewayIntentBits.GuildModeration, // ban / unban logs
+    GatewayIntentBits.GuildVoiceStates, // voice logs
+    GatewayIntentBits.GuildInvites, // invite logs
   ],
+  partials: [Partials.Message, Partials.GuildMember], // so edits and deletes of older messages still get logged
 });
+logger.attach(client, GUILD_ID);
 
 // load every file in commands/
 const commands = new Map();
@@ -74,6 +80,9 @@ client.once(Events.ClientReady, async () => {
   }
   updateStatus();
   setInterval(updateStatus, 5 * 60 * 1000);
+  // fill the member cache so role and nickname changes can show before/after
+  const guild = client.guilds.cache.get(GUILD_ID);
+  if (guild) guild.members.fetch().catch((e) => console.warn('member fetch failed:', e.message));
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
@@ -81,7 +90,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
   try {
     if (interaction.isChatInputCommand()) {
       const cmd = commands.get(interaction.commandName);
-      if (cmd) await cmd.execute(interaction);
+      if (cmd) {
+        await cmd.execute(interaction);
+        // everything staff run goes in the logs
+        if (cmd.data.default_member_permissions != null) logger.logCommand(interaction).catch(() => {});
+      }
     } else if (interaction.isModalSubmit()) {
       const fn = modals.get(interaction.customId);
       if (fn) await fn(interaction);

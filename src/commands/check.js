@@ -17,7 +17,9 @@ const LABELS = {
   bugs: 'bug reports (/bug)',
   suggestions: 'suggestions (/suggest)',
   general: 'general',
-  modlog: 'staff log (mod actions)',
+  logs: 'logs (everything that happens)',
+  staffcommands: 'staff commands room',
+  staffchat: 'staff chat',
 };
 
 async function execute(interaction) {

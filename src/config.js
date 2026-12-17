@@ -18,7 +18,10 @@ module.exports = {
     bugs: ['bug-reports', 'bugs', 'bug'],
     suggestions: 'suggestions',
     general: 'general',
-    modlog: ['mod-log', 'modlog', 'staff-log', 'staff-chat'],
+    // these three are matched by exact name only (no "contains"), so a changelog channel can't be mistaken for the logs
+    logs: ['mod-logs', 'server-logs', 'staff-logs', 'mod-log', 'modlog', 'audit-log', 'logs'],
+    staffcommands: ['staff-commands', 'staff-bot', 'mod-commands', 'bot-commands', 'staff-bot-commands'],
+    staffchat: ['staff-chat'],
   },
 
   memberRole: 'Member',

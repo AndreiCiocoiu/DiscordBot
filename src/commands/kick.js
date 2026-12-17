@@ -19,7 +19,7 @@ async function execute(interaction) {
   if (!member.kickable) return say(interaction, 'I can\'t kick that person (check my role and the Kick Members permission).');
   await m.dm(user, `You were kicked from the Egg Bowling server: ${reason}`);
   await member.kick(`${interaction.user.tag}: ${reason}`);
-  await m.log(interaction.guild, { title: 'Kicked', color: 0xff6b6b, target: user, mod: interaction.user, reason });
+  await m.log(interaction.guild, { emoji: '👢', title: 'Kicked', kind: 'kick', target: user, mod: interaction.user, reason });
   return say(interaction, `Kicked ${user}.`);
 }
 
