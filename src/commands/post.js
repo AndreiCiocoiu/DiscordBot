@@ -15,6 +15,7 @@ const data = new SlashCommandBuilder()
     o.setName('what').setDescription('Which message').setRequired(true).addChoices(
       { name: 'rules', value: 'rules' },
       { name: 'welcome', value: 'welcome' },
+      { name: 'codes', value: 'codes' },
       { name: 'bug guide', value: 'bugs' },
       { name: 'everything', value: 'all' },
     ),
@@ -45,6 +46,15 @@ function build(what, guild) {
     );
     return { embeds: [embed], components: [row] };
   }
+  if (what === 'codes') {
+    const list = content.codes.map(([c, r]) => `\`${c}\`  ·  ${r}`).join('\n');
+    const embed = new EmbedBuilder()
+      .setColor(config.color)
+      .setTitle('Codes')
+      .setDescription(`${list}\n\n${content.codesHow}`)
+      .setFooter({ text: 'egg-codes' });
+    return { embeds: [embed] };
+  }
   const embed = new EmbedBuilder()
     .setColor(0xff5f5f)
     .setTitle('How to report a bug')
@@ -53,7 +63,7 @@ function build(what, guild) {
   return { embeds: [embed] };
 }
 
-const target = { rules: 'rules', welcome: 'welcome', bugs: 'bugs' };
+const target = { rules: 'rules', welcome: 'welcome', codes: 'codes', bugs: 'bugs' };
 
 async function publish(guild, what) {
   const channel = findChannel(guild, target[what]);
@@ -76,7 +86,7 @@ async function execute(interaction) {
   if (!isStaff(interaction.member)) return say(interaction, 'Only mods can do that.');
   await interaction.deferReply({ flags: EPHEMERAL });
   const what = interaction.options.getString('what');
-  const list = what === 'all' ? ['welcome', 'rules', 'bugs'] : [what];
+  const list = what === 'all' ? ['welcome', 'rules', 'codes', 'bugs'] : [what];
   const results = [];
   for (const w of list) {
     try {

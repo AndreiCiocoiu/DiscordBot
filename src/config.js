@@ -14,6 +14,7 @@ module.exports = {
     welcome: 'welcome',
     rules: 'rules',
     updates: 'updates',
+    codes: ['codes', 'code'],
     bugs: ['bug-reports', 'bugs', 'bug'],
     suggestions: 'suggestions',
     general: 'general',

@@ -35,6 +35,16 @@ const welcome =
   'Join the Moft Studio group on Roblox too, there\'s a free reward for it in the game.\n\n' +
   'Read the rules and press the green button under them. That opens the rest of the server.';
 
+// Keep this in step with Catalog.Codes in the game. Add a line here when you add a code there.
+const codes = [
+  ['XMAS', '300 coins + 75 XP'],
+  ['RELEASE', '500 coins + 100 XP'],
+  ['BONK', '250 coins + 50 XP'],
+];
+const codesHow =
+  'Open the **Quests** window in the game, type the code in the box at the bottom and hit **REDEEM**.\n' +
+  'Each code works once per player. Type it exactly as shown, capitals or not doesn\'t matter.';
+
 const bugGuide =
   'Found a bug? Use **/bug** and fill in the three boxes:\n' +
   '- what happened\n' +
@@ -46,4 +56,4 @@ const bugGuide =
 const updateFooter =
   '\n\n✅ means you read the whole update.\n👍 means you like it.\n👎 means you don\'t.\n\nThanks for playing and for all the feedback!';
 
-module.exports = { rules, punishments, welcome, bugGuide, updateFooter };
+module.exports = { rules, punishments, welcome, codes, codesHow, bugGuide, updateFooter };

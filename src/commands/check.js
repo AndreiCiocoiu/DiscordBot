@@ -13,6 +13,7 @@ const LABELS = {
   welcome: 'welcome picture',
   rules: 'rules',
   updates: 'updates (/update)',
+  codes: 'codes',
   bugs: 'bug reports (/bug)',
   suggestions: 'suggestions (/suggest)',
   general: 'general',
