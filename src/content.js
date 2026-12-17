@@ -19,9 +19,9 @@ const rules = [
   ['Exploits',
     'Found a way to cheat or duplicate stuff? Don\'t post it, don\'t brag about it. DM a mod. Posting or sharing exploits is a ban.'],
   ['No ads',
-    'No other servers, no "sub to me", no selling stuff. Posting your own Egg Bowling clips or TikToks in #showcase is fine.'],
+    'No other servers, no "sub to me", no selling stuff. Posting your own Egg Bowling clips or TikToks in #screenshots is fine.'],
   ['Right channel, English',
-    'Keep topics in the right channel. Main channels are English so mods can read them, other languages go in #off-topic.'],
+    'Keep topics in the right channel (trades in #trading, rare hatches in #rare-pulls, party codes in #party-codes). Chat in English so the mods can read it.'],
   ['Mods have the last word',
     'Think a ruling was unfair? Message a mod politely in DMs, don\'t argue in the chat.'],
 ];
@@ -33,7 +33,7 @@ const punishments =
 const welcome =
   'This is the server for **Egg Bowling: 1 in 1,000,000** on Roblox. Updates, bug reports, rare hatches and general chat all live here.\n\n' +
   'Join the Moft Studio group on Roblox too, there\'s a free reward for it in the game.\n\n' +
-  'Read the rules, hit the button under them and the rest of the server opens up.';
+  'Read the rules and say hi in #general.';
 
 const bugGuide =
   'Found a bug? Use **/bug** and fill in the three boxes:\n' +

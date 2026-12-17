@@ -1,0 +1,41 @@
+// /check -> shows which of your existing channels the bot found, and whether it can write in them.
+// It never creates, renames or deletes anything.
+const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder } = require('discord.js');
+const config = require('../config');
+const { findChannel, findMemberRole, say, EPHEMERAL } = require('../util');
+
+const data = new SlashCommandBuilder()
+  .setName('check')
+  .setDescription('Show which channels the bot is using')
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+
+const LABELS = {
+  welcome: 'welcome picture',
+  rules: 'rules',
+  updates: 'updates (/update)',
+  bugs: 'bug reports (/bug)',
+  suggestions: 'suggestions (/suggest)',
+  general: 'general',
+};
+
+async function execute(interaction) {
+  if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) return say(interaction, 'Mods only.');
+  const guild = interaction.guild;
+  await guild.channels.fetch();
+  await guild.roles.fetch();
+  const me = guild.members.me;
+  const lines = [];
+  for (const key of Object.keys(config.channels)) {
+    const ch = findChannel(guild, key);
+    if (!ch) { lines.push(`❌ ${LABELS[key] || key}: not found`); continue; }
+    const p = ch.permissionsFor(me);
+    const ok = p.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]);
+    lines.push(`${ok ? '✅' : '⚠️'} ${LABELS[key] || key}: ${ch}${ok ? '' : ' (I can\'t write here yet)'}`);
+  }
+  const role = findMemberRole(guild);
+  lines.push('', role ? `Member role: ${role}` : 'No "Member" role, so the rules post has no button (that\'s fine).');
+  const embed = new EmbedBuilder().setColor(config.color).setTitle('What I\'m using').setDescription(lines.join('\n'));
+  return interaction.reply({ embeds: [embed], flags: EPHEMERAL });
+}
+
+module.exports = { data, execute };

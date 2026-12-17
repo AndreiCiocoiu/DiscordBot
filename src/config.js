@@ -9,12 +9,14 @@ module.exports = {
 
   // Channels are found by name (any channel whose name contains the word),
   // so fancy names like "📜-rules" still work.
+  // A list means "any of these names". Matches exactly first, then by containing the word.
   channels: {
     welcome: 'welcome',
     rules: 'rules',
     updates: 'updates',
-    bugs: 'bugs',
+    bugs: ['bug-reports', 'bugs', 'bug'],
     suggestions: 'suggestions',
+    general: 'general',
   },
 
   memberRole: 'Member',

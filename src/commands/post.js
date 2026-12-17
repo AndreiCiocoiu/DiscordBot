@@ -20,7 +20,7 @@ const data = new SlashCommandBuilder()
     ),
   );
 
-function build(what) {
+function build(what, guild) {
   if (what === 'rules') {
     const lines = content.rules.map(([t, d], i) => `**${i + 1}. ${t}**\n${d}`);
     const embed = new EmbedBuilder()
@@ -31,7 +31,7 @@ function build(what) {
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('rules:accept').setLabel('I read the rules').setStyle(ButtonStyle.Success),
     );
-    return { embeds: [embed], components: [row] };
+    return { embeds: [embed], components: findMemberRole(guild) ? [row] : [] };
   }
   if (what === 'welcome') {
     const embed = new EmbedBuilder()
@@ -61,7 +61,7 @@ async function publish(guild, what) {
   if (!(await ensureBotAccess(channel))) {
     return `${what}: I can't write in ${channel}. Open the channel > Edit Channel > Permissions, add my role and allow Send Messages, Embed Links, Add Reactions, Read Message History (or give my role Administrator).`;
   }
-  const payload = build(what);
+  const payload = build(what, guild);
   const marker = 'egg-' + what;
   const recent = await channel.messages.fetch({ limit: 30 }).catch(() => null);
   const old = recent && recent.find((m) => m.author.id === guild.client.user.id && m.embeds[0]?.footer?.text === marker);

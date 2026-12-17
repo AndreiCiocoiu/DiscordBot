@@ -8,7 +8,8 @@ Discord bot for the Egg Bowling server. Welcome picture, rules, updates, bug rep
 |---|---|---|
 | `/update` | mods | opens a box, you type the update, it posts in #updates with the reactions |
 | `/post` | mods | posts or refreshes the rules, welcome message, bug guide |
-| `/setup` | admins | creates the missing channels and the Member role |
+| `/check` | mods | shows which of your existing channels the bot found and can write in |
+| `/undo-setup` | admins | removes channels the very first version of `/setup` created by mistake (asks first) |
 | `/bug` | everyone | bug report form, lands in #bugs |
 | `/suggest` | everyone | idea form, lands in #suggestions with 👍 👎 |
 | `/players` | everyone | live player count from Roblox |
@@ -35,12 +36,12 @@ Run `/update`. In the box:
 3. OAuth2 > URL Generator: scopes `bot` and `applications.commands`. Permissions: Manage Roles, Manage Channels, Manage Messages, Moderate Members, View Channels, Send Messages, Embed Links, Attach Files, Add Reactions, Read Message History. Open the link and add it to the server.
 4. Discord > Settings > Advanced > Developer Mode on. Right click the server > Copy Server ID. That is `GUILD_ID`. The application ID on the General Information page is `CLIENT_ID`.
 5. Railway: new service from this repo. Variables: `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID`.
-6. In the server: drag the bot's role above **Member** (Server Settings > Roles), run `/setup`, then `/post everything`.
+6. In the server: run `/check` to see which of your channels it found, then `/post everything`.
 
 ## Notes
 
 - Commands are only registered in the server whose ID is in `GUILD_ID`, and the bot ignores every other server.
 - Texts live in `src/content.js`. Run `/post` again after editing, it updates the old message instead of posting a new one.
-- Allowed links and channel names are in `src/config.js`.
+- The bot uses the channels you already have (welcome, rules, updates, bug-reports, suggestions, general). Names with emoji are fine. It never creates channels. Allowed links and channel names are in `src/config.js`.
 - The welcome picture is drawn on the game art in `assets/`. Set `WELCOME_STYLE=3d` in Railway to use the 3D render version instead of the cartoon one.
 - `npm run card` draws a sample welcome picture to `test-card.png`.

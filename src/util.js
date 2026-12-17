@@ -10,13 +10,19 @@ function findChannel(guild, key) {
     const byId = guild.channels.cache.get(envId);
     if (byId) return byId;
   }
-  const word = config.channels[key] || key;
+  const words = [].concat(config.channels[key] || key);
   const text = guild.channels.cache.filter((c) => c.isTextBased() && !c.isThread() && !c.isVoiceBased());
-  return (
-    text.find((c) => c.name === word) ||
-    text.find((c) => c.name.toLowerCase().includes(word)) ||
-    null
-  );
+  // names can have emoji and separators in them ("📜｜rules"), so compare the plain letters too
+  const plain = (n) => n.toLowerCase().replace(/[^a-z0-9-]/g, '');
+  for (const w of words) {
+    const hit = text.find((c) => c.name === w || plain(c.name) === w);
+    if (hit) return hit;
+  }
+  for (const w of words) {
+    const hit = text.find((c) => c.name.toLowerCase().includes(w));
+    if (hit) return hit;
+  }
+  return null;
 }
 
 function findMemberRole(guild) {
