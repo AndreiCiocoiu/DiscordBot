@@ -1,22 +1,34 @@
-# Egg Bowling bot
+# Moft Studio bot
 
-Discord bot for the Egg Bowling server. Welcome picture, rules, updates, bug reports, player count, light spam filter.
+Discord bot for the Moft Studio server, home of **Egg Bowling** and **Mine a Dino**. Welcome picture, rules, a game picker, updates, bug reports, player counts, moderation and logs.
+
+## How the server works
+
+1. New people see #welcome and #rules. They press the green **I read the rules** button (needs `/lock`).
+2. Straight away the bot asks **which games do you play?** with buttons: 🥚 Egg Bowling, 🦖 Mine a Dino, or Both. The same buttons sit pinned in **#🎮-pick-your-game**, so anyone can change it later (press a game again to hide it).
+3. Each game has a role (**Egg Bowling**, **Mine a Dino**) and its own category (**🥚 EGG BOWLING**, **🦖 MINE A DINO**). A game's channels only show for people with its role. Welcome, rules, general and the staff rooms are shared.
+
+`/studio` sets all of this up once (shows the plan and asks first, and running it again only does what's missing):
+renames the server to Moft Studio (needs **Manage Server** on the bot's role, otherwise do it by hand), makes the two roles, moves the Egg Bowling channels (updates, codes, bugs, suggestions, trading, rare-pulls, party-codes, screenshots) into the Egg Bowling category, makes #dino-updates, #dino-codes, #dino-chat, #dino-bugs and #dino-suggestions (copying their Egg Bowling twin's settings), makes #pick-your-game, gives everyone already in the server the Egg Bowling role so nobody loses channels, and re-posts the welcome message.
+
+The games, their Roblox links and channel names are in `src/config.js` (`games`). Mine a Dino's channels are the ones with "dino" in the name.
 
 ## Commands
 
 | Command | Who | What it does |
 |---|---|---|
-| `/update` | mods | opens a box, you type the update, it posts in #updates with the reactions |
-| `/post` | mods | posts or refreshes the rules, welcome message, bug guide |
+| `/studio` | admins | turns the server into Moft Studio: game roles, game categories, the game picker (asks first) |
+| `/update game:` | mods | opens a box, you type the update, it posts in that game's updates channel and pings that game's role |
+| `/post` | mods | posts or refreshes the rules, welcome message, game picker, Egg Bowling / Mine a Dino codes, bug guide |
 | `/check` | mods | shows which of your existing channels the bot found and can write in |
 | `/undo-setup` | admins | removes channels the very first version of `/setup` created by mistake (asks first) |
 | `/warn` `/warnings` `/mute` `/unmute` `/kick` `/ban` `/purge` `/slowmode` `/staff` | staff | moderation; every action is logged in the staff channel. Warnings are saved in `data/warnings.json` (set `DATA_DIR` to your Railway volume path to keep them across redeploys) |
 | `/staff-rooms` | admins | creates the private `#mod-logs`, `#server-logs` and `#staff-commands` rooms if they're missing (asks first) |
 | `/lock` | admins | new people only see welcome + rules until they press the green button; shows the plan and asks first |
 | `/unlock` | admins | undoes `/lock` (asks first) |
-| `/bug` | everyone | bug report form, lands in #bugs |
-| `/suggest` | everyone | idea form, lands in #suggestions with 👍 👎 |
-| `/players` | everyone | live player count from Roblox |
+| `/bug game:` | everyone | bug report form, lands in that game's bugs channel |
+| `/suggest game:` | everyone | idea form, lands in that game's suggestions channel with 👍 👎 |
+| `/players` | everyone | live player counts for both games from Roblox |
 
 ### Writing an update
 
@@ -46,7 +58,8 @@ Run `/update`. In the box:
 
 - Commands are only registered in the server whose ID is in `GUILD_ID`, and the bot ignores every other server.
 - Texts live in `src/content.js`. Run `/post` again after editing, it updates the old message instead of posting a new one.
-- The bot uses the channels you already have (welcome, rules, updates, bug-reports, suggestions, general). Names with emoji are fine. It never creates channels. Allowed links and channel names are in `src/config.js`.
+- The bot uses the channels you already have (welcome, rules, updates, bug-reports, suggestions, general). Names with emoji are fine. Only `/studio` and `/staff-rooms` create channels, and both ask first. Allowed links and channel names are in `src/config.js`.
+- Codes for each game are listed in `src/content.js` (`codes` for Egg Bowling, `dinoCodes` for Mine a Dino). Keep them in step with the games and run `/post` again.
 - The welcome picture is drawn on the game art in `assets/`. Set `WELCOME_STYLE=3d` in Railway to use the 3D render version instead of the cartoon one.
 - `npm run card` draws a sample welcome picture to `test-card.png`.
 

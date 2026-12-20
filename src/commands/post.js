@@ -7,6 +7,7 @@ const config = require('../config');
 const content = require('../content');
 const { findChannel, findMemberRole, isStaff, say, ensureBotAccess, EPHEMERAL } = require('../util');
 const logs = require('../logs');
+const games = require('../games');
 
 const data = new SlashCommandBuilder()
   .setName('post')
@@ -16,7 +17,9 @@ const data = new SlashCommandBuilder()
     o.setName('what').setDescription('Which message').setRequired(true).addChoices(
       { name: 'rules', value: 'rules' },
       { name: 'welcome', value: 'welcome' },
-      { name: 'codes', value: 'codes' },
+      { name: 'Egg Bowling codes', value: 'codes' },
+      { name: 'Mine a Dino codes', value: 'dinocodes' },
+      { name: 'game picker', value: 'pick' },
       { name: 'bug guide', value: 'bugs' },
       { name: 'everything', value: 'all' },
     ),
@@ -37,23 +40,26 @@ function build(what, guild) {
   }
   if (what === 'welcome') {
     const embed = new EmbedBuilder()
-      .setColor(config.color)
-      .setTitle('Welcome to Egg Bowling')
+      .setColor(0x8c5cf6)
+      .setTitle(`Welcome to ${config.studioName}`)
       .setDescription(content.welcome)
       .setFooter({ text: 'egg-welcome' });
     const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setLabel('Play on Roblox').setStyle(ButtonStyle.Link).setURL(config.gameUrl),
+      ...games.list().map((g) => new ButtonBuilder().setLabel(`Play ${g.name}`).setEmoji(g.emoji).setStyle(ButtonStyle.Link).setURL(g.gameUrl)),
       new ButtonBuilder().setLabel('Moft Studio group').setStyle(ButtonStyle.Link).setURL(config.groupUrl),
     );
     return { embeds: [embed], components: [row] };
   }
-  if (what === 'codes') {
-    const list = content.codes.map(([c, r]) => `\`${c}\`  ·  ${r}`).join('\n');
+  if (what === 'pick') return games.pickerMessage();
+  if (what === 'codes' || what === 'dinocodes') {
+    const dino = what === 'dinocodes';
+    const g = dino ? config.games.dino : config.games.egg;
+    const list = (dino ? content.dinoCodes : content.codes).map(([c, r]) => `\`${c}\`  ·  ${r}`).join('\n');
     const embed = new EmbedBuilder()
-      .setColor(config.color)
-      .setTitle('Codes')
-      .setDescription(`${list}\n\n${content.codesHow}`)
-      .setFooter({ text: 'egg-codes' });
+      .setColor(g.color)
+      .setTitle(`${g.emoji} ${g.name} codes`)
+      .setDescription(`${list}\n\n${dino ? content.dinoCodesHow : content.codesHow}`)
+      .setFooter({ text: 'egg-' + what });
     return { embeds: [embed] };
   }
   const embed = new EmbedBuilder()
@@ -64,7 +70,7 @@ function build(what, guild) {
   return { embeds: [embed] };
 }
 
-const target = { rules: 'rules', welcome: 'welcome', codes: 'codes', bugs: 'bugs' };
+const target = { rules: 'rules', welcome: 'welcome', codes: 'codes', dinocodes: 'dinocodes', pick: 'pick', bugs: 'bugs' };
 
 async function publish(guild, what) {
   const channel = findChannel(guild, target[what]);
@@ -79,7 +85,7 @@ async function publish(guild, what) {
   let msg;
   if (old) msg = await old.edit(payload);
   else msg = await channel.send(payload);
-  if (what === 'bugs' && !msg.pinned) await msg.pin().catch(() => {});
+  if ((what === 'bugs' || what === 'pick') && !msg.pinned) await msg.pin().catch(() => {});
   return `${what}: ${old ? 'updated' : 'posted'} in ${channel}`;
 }
 
@@ -87,7 +93,7 @@ async function execute(interaction) {
   if (!isStaff(interaction.member)) return say(interaction, 'Only mods can do that.');
   await interaction.deferReply({ flags: EPHEMERAL });
   const what = interaction.options.getString('what');
-  const list = what === 'all' ? ['welcome', 'rules', 'codes', 'bugs'] : [what];
+  const list = what === 'all' ? ['welcome', 'rules', 'pick', 'codes', 'dinocodes', 'bugs'] : [what];
   const results = [];
   for (const w of list) {
     try {
@@ -111,7 +117,13 @@ async function accept(interaction) {
   } catch (e) {
     return say(interaction, 'I couldn\'t give you the role. Tell a mod (my role has to sit above Member).');
   }
-  return say(interaction, 'You are in. The rest of the server is open now.');
+  // last step: which games do they play? (the buttons are only for them)
+  const fresh = await interaction.guild.members.fetch(interaction.member.id).catch(() => interaction.member);
+  return interaction.reply({
+    content: 'You are in! Last step: **which of our games do you play?** Pick one or both, you can change it any time in the pick-your-game channel.',
+    components: [games.pickerButtons(fresh)],
+    flags: EPHEMERAL,
+  });
 }
 
 module.exports = { data, execute, publish, buttons: { 'rules:accept': accept } };

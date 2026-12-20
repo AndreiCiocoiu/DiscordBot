@@ -9,27 +9,32 @@ const {
 } = require('discord.js');
 const config = require('../config');
 const { updateFooter } = require('../content');
-const { findChannel, isStaff, say, ensureBotAccess, NO_ACCESS, EPHEMERAL } = require('../util');
+const { isStaff, say, ensureBotAccess, NO_ACCESS, EPHEMERAL } = require('../util');
+const games = require('../games');
 
 const pending = new Map(); // userId -> { ping, preview, image }
 
 const data = new SlashCommandBuilder()
   .setName('update')
-  .setDescription('Post a game update in the updates channel')
+  .setDescription('Post a game update in that game\'s updates channel')
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .addBooleanOption((o) => o.setName('ping').setDescription('Ping @everyone (default yes)'))
+  .addStringOption((o) => o.setName('game').setDescription('Which game').setRequired(true)
+    .addChoices(...games.list().map((g) => ({ name: g.name, value: g.id }))))
+  .addBooleanOption((o) => o.setName('ping').setDescription('Ping that game\'s players (default yes)'))
   .addBooleanOption((o) => o.setName('preview').setDescription('Only show it to me, do not post'))
   .addAttachmentOption((o) => o.setName('image').setDescription('Optional picture under the update'));
 
 async function execute(interaction) {
   if (!isStaff(interaction.member)) return say(interaction, 'Only mods can post updates.');
   pending.set(interaction.user.id, {
+    game: interaction.options.getString('game') || 'egg',
     ping: interaction.options.getBoolean('ping') !== false,
     preview: interaction.options.getBoolean('preview') === true,
     image: interaction.options.getAttachment('image')?.url || null,
   });
 
-  const modal = new ModalBuilder().setCustomId('update:submit').setTitle('New update');
+  const g = games.get(interaction.options.getString('game')) || games.get('egg');
+  const modal = new ModalBuilder().setCustomId('update:submit').setTitle(`New ${g.name} update`);
   modal.addComponents(
     new ActionRowBuilder().addComponents(
       new TextInputBuilder()
@@ -78,7 +83,8 @@ function chunks(text, limit) {
 }
 
 async function submit(interaction) {
-  const opts = pending.get(interaction.user.id) || { ping: true, preview: false, image: null };
+  const opts = pending.get(interaction.user.id) || { game: 'egg', ping: true, preview: false, image: null };
+  const game = games.get(opts.game) || games.get('egg');
   pending.delete(interaction.user.id);
 
   const title = interaction.fields.getTextInputValue('title').trim();
@@ -87,8 +93,8 @@ async function submit(interaction) {
   pieces[pieces.length - 1] += updateFooter;
 
   const embeds = pieces.map((text, i) => {
-    const e = new EmbedBuilder().setColor(config.color).setDescription(text);
-    if (i === 0) e.setTitle(title);
+    const e = new EmbedBuilder().setColor(game.color).setDescription(text);
+    if (i === 0) e.setTitle(`${game.emoji} ${title}`).setAuthor({ name: game.full, url: game.gameUrl });
     if (i === pieces.length - 1 && opts.image) e.setImage(opts.image);
     return e;
   });
@@ -97,15 +103,17 @@ async function submit(interaction) {
     return interaction.reply({ content: 'Preview (not posted):', embeds: embeds.slice(0, 10), flags: EPHEMERAL });
   }
 
-  const channel = findChannel(interaction.guild, 'updates');
-  if (!channel) return say(interaction, 'I can\'t find an updates channel. Run /setup or name one "updates".');
+  const channel = games.channel(interaction.guild, game, 'updates');
+  if (!channel) return say(interaction, `I can't find the ${game.name} updates channel. Run /studio or /check.`);
 
   if (!(await ensureBotAccess(channel))) return say(interaction, NO_ACCESS);
 
+  // ping the game's own players (its role); without a game role yet, fall back to @everyone
+  const role = games.role(interaction.guild, game);
   const msg = await channel.send({
-    content: opts.ping ? '@everyone' : undefined,
+    content: opts.ping ? (role ? `${role}` : '@everyone') : undefined,
     embeds: embeds.slice(0, 10),
-    allowedMentions: { parse: opts.ping ? ['everyone'] : [] },
+    allowedMentions: opts.ping ? (role ? { roles: [role.id] } : { parse: ['everyone'] }) : { parse: [] },
   });
   for (const emoji of ['✅', '👍', '👎']) await msg.react(emoji).catch(() => {});
   return interaction.reply({ content: `Posted: ${msg.url}`, flags: EPHEMERAL });

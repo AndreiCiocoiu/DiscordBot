@@ -117,7 +117,7 @@ async function welcomeCard({ name, avatarUrl, number, style = process.env.WELCOM
   ctx.textBaseline = 'alphabetic';
 
   ctx.font = `34px ${family}`;
-  outlined(ctx, 'WELCOME TO EGG BOWLING', tx, 70, '#ffe27a', '#1d3f9c', 9);
+  outlined(ctx, 'WELCOME TO MOFT STUDIO', tx, 70, '#ffe27a', '#1d3f9c', 9);
 
   const shown = fit(ctx, name, tw, 82, 38);
   outlined(ctx, shown, tx, 152, '#ffffff', '#1d3f9c', 12);

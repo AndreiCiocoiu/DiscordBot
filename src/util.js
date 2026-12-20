@@ -13,9 +13,13 @@ function findChannel(guild, key) {
     if (byId) return byId;
   }
   const words = [].concat(config.channels[key] || key);
-  const text = guild.channels.cache.filter((c) => c.isTextBased() && !c.isThread() && !c.isVoiceBased());
+  // Mine a Dino's channels all have "dino" in the name; the Egg Bowling and shared keys never match them,
+  // so "updates" can't land on #dino-updates
+  const dinoKey = key.startsWith('dino');
+  const text = guild.channels.cache.filter((c) => c.isTextBased() && !c.isThread() && !c.isVoiceBased()
+    && (dinoKey || !c.name.toLowerCase().includes('dino')));
   // names can have emoji and separators in them ("📜｜rules"), so compare the plain letters too
-  const plain = (n) => n.toLowerCase().replace(/[^a-z0-9-]/g, '');
+  const plain = (n) => n.toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '');
   for (const w of words) {
     const hit = text.find((c) => c.name === w || plain(c.name) === w);
     if (hit) return hit;

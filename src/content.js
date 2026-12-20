@@ -19,9 +19,9 @@ const rules = [
   ['Exploits',
     'Found a way to cheat or duplicate stuff? Don\'t post it, don\'t brag about it. DM a mod. Posting or sharing exploits is a ban.'],
   ['No ads',
-    'No other servers, no "sub to me", no selling stuff. Posting your own Egg Bowling clips or TikToks in #screenshots is fine.'],
+    'No other servers, no "sub to me", no selling stuff. Posting your own clips or TikToks of our games is fine.'],
   ['Right channel, English',
-    'Keep topics in the right channel (trades in #trading, rare hatches in #rare-pulls, party codes in #party-codes). Chat in English so the mods can read it.'],
+    'Keep topics in the right channel, and each game in its own channels. Chat in English so the mods can read it.'],
   ['Mods have the last word',
     'Think a ruling was unfair? Message a mod politely in DMs, don\'t argue in the chat.'],
 ];
@@ -31,9 +31,10 @@ const punishments =
   'Discord is 13+, so if you\'re younger than that you shouldn\'t be here yet. That\'s Discord\'s rule, not ours.';
 
 const welcome =
-  'This is the server for **Egg Bowling: 1 in 1,000,000** on Roblox. Updates, bug reports, rare hatches and general chat all live here.\n\n' +
-  'Join the Moft Studio group on Roblox too, there\'s a free reward for it in the game.\n\n' +
-  'Read the rules and press the green button under them. That opens the rest of the server.';
+  'This is the home of **Moft Studio** on Roblox: **🥚 Egg Bowling: 1 in 1,000,000** and **🦖 Mine a Dino**. Updates, codes, bug reports and chat for both games live here.\n\n' +
+  '**1.** Read the rules and press the green button under them.\n' +
+  '**2.** Pick the games you play. Each game gets its own channels, so you only see what you care about.\n\n' +
+  'Join the Moft Studio group on Roblox too: it gives a free reward in both games.';
 
 // Keep this in step with Catalog.Codes in the game. Add a line here when you add a code there.
 const codes = [
@@ -44,6 +45,16 @@ const codes = [
 const codesHow =
   'Open the **Quests** window in the game, type the code in the box at the bottom and hit **REDEEM**.\n' +
   'Each code works once per player. Type it exactly as shown, capitals or not doesn\'t matter.';
+
+// Mine a Dino: keep in step with CODES in the game's Systems/Rewards (the public ones only)
+const dinoCodes = [
+  ['RELEASE', '1,000 coins'],
+  ['THANKYOU', '50 gems'],
+  ['MERRYXMAS', '150 gems + 5 TNT (24 Dec to 1 Jan)'],
+];
+const dinoCodesHow =
+  'Press the **Codes** button in the game\'s menu, type the code and press **REDEEM**.\n' +
+  'Each code works once per player.';
 
 const bugGuide =
   'Found a bug? Use **/bug** and fill in the three boxes:\n' +
@@ -56,4 +67,4 @@ const bugGuide =
 const updateFooter =
   '\n\n✅ means you read the whole update.\n👍 means you like it.\n👎 means you don\'t.\n\nThanks for playing and for all the feedback!';
 
-module.exports = { rules, punishments, welcome, codes, codesHow, bugGuide, updateFooter };
+module.exports = { rules, punishments, welcome, codes, codesHow, dinoCodes, dinoCodesHow, bugGuide, updateFooter };

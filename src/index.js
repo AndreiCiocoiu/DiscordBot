@@ -9,6 +9,7 @@ const { welcomeCard } = require('./card');
 const { stats } = require('./roblox');
 const guard = require('./guard');
 const logger = require('./logger');
+const games = require('./games');
 
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
@@ -41,6 +42,7 @@ for (const file of fs.readdirSync(path.join(__dirname, 'commands'))) {
   for (const [id, fn] of Object.entries(cmd.modals || {})) modals.set(id, fn);
   for (const [id, fn] of Object.entries(cmd.buttons || {})) buttons.set(id, fn);
 }
+for (const [id, fn] of Object.entries(games.buttons)) buttons.set(id, fn); // the game picker
 
 async function registerCommands() {
   const rest = new REST({ version: '10' }).setToken(DISCORD_TOKEN);
@@ -58,19 +60,24 @@ async function registerCommands() {
 
 // The status under the bot's name. Rotates every minute; numbers refresh every 5 minutes.
 // While the game is private Roblox hides its numbers, so it says "coming soon" instead of "0 in game".
-let latest = null;
+const latest = {}; // game id -> stats
 let tick = 0;
 function statusLines() {
   const n = (x) => x.toLocaleString('en-GB');
-  if (!latest || latest.hidden) return ['🥚 Egg Bowling · coming soon', '🎳 1 in 1,000,000 · stay tuned'];
-  const first = latest.playing > 0 ? `🥚 Egg Bowling · ${n(latest.playing)} playing now` : '🥚 Egg Bowling · be the first in';
-  return [first, `⭐ ${n(latest.favorites)} favourites · play on Roblox`];
+  const out = [];
+  for (const g of games.list()) {
+    const s = latest[g.id];
+    if (!s || s.hidden) out.push(`${g.emoji} ${g.name} · coming soon`);
+    else out.push(s.playing > 0 ? `${g.emoji} ${g.name} · ${n(s.playing)} playing now` : `${g.emoji} ${g.name} · be the first in`);
+  }
+  out.push('🎮 Moft Studio · pick your games');
+  return out;
 }
 async function updateStatus() {
-  try {
-    if (tick % 5 === 0) latest = await stats();
-  } catch (e) {
-    console.warn('status update failed:', e.message);
+  if (tick % 5 === 0) {
+    for (const g of games.list()) {
+      try { latest[g.id] = await stats(g.universeId); } catch (e) { console.warn(`status update failed (${g.name}):`, e.message); }
+    }
   }
   const lines = statusLines();
   client.user.setPresence({ activities: [{ name: lines[tick % lines.length], type: ActivityType.Playing }] });
@@ -133,7 +140,7 @@ client.on(Events.GuildMemberAdd, async (member) => {
     });
     const rules = findChannel(member.guild, 'rules');
     await channel.send({
-      content: `hey ${member}, welcome in.${rules ? ` Read ${rules} and press the green button to open the rest of the server.` : ''}`,
+      content: `hey ${member}, welcome to Moft Studio!${rules ? ` Read ${rules}, press the green button, then pick which of our games you play.` : ''}`,
       files: [new AttachmentBuilder(png, { name: 'welcome.png' })],
       allowedMentions: { users: [member.id] },
     });

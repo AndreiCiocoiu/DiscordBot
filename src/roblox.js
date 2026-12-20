@@ -1,8 +1,8 @@
 // Public Roblox stats for the game. No key needed.
 const config = require('./config');
 
-async function stats() {
-  const res = await fetch(`https://games.roblox.com/v1/games?universeIds=${config.universeId}`, {
+async function stats(universeId = config.universeId) {
+  const res = await fetch(`https://games.roblox.com/v1/games?universeIds=${universeId}`, {
     headers: { accept: 'application/json' },
   });
   if (!res.ok) throw new Error('roblox ' + res.status);

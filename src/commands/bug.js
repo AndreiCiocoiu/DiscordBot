@@ -3,9 +3,12 @@ const {
   TextInputStyle, ActionRowBuilder,
 } = require('discord.js');
 const config = require('../config');
-const { findChannel, say, ensureBotAccess, NO_ACCESS } = require('../util');
+const { say, ensureBotAccess, NO_ACCESS } = require('../util');
+const games = require('../games');
 
-const data = new SlashCommandBuilder().setName('bug').setDescription('Report a bug in Egg Bowling');
+const data = new SlashCommandBuilder().setName('bug').setDescription('Report a bug in one of our games')
+  .addStringOption((o) => o.setName('game').setDescription('Which game').setRequired(true)
+    .addChoices(...games.list().map((g) => ({ name: g.name, value: g.id }))));
 
 function row(id, label, style, placeholder, max, required = true) {
   return new ActionRowBuilder().addComponents(
@@ -15,7 +18,7 @@ function row(id, label, style, placeholder, max, required = true) {
 }
 
 async function execute(interaction) {
-  const modal = new ModalBuilder().setCustomId('bug:submit').setTitle('Bug report');
+  const modal = new ModalBuilder().setCustomId('bug:submit:' + (interaction.options.getString('game') || 'egg')).setTitle('Bug report');
   modal.addComponents(
     row('what', 'What happened?', TextInputStyle.Paragraph, 'Tell us what went wrong', 1000),
     row('where', 'Where did it happen?', TextInputStyle.Short, 'Map, egg, screen...', 100),
@@ -25,13 +28,14 @@ async function execute(interaction) {
 }
 
 async function submit(interaction) {
-  const channel = findChannel(interaction.guild, 'bugs');
+  const game = games.get(interaction.customId.split(':')[2]) || games.get('egg');
+  const channel = games.channel(interaction.guild, game, 'bugs');
   if (!channel) return say(interaction, 'There is no bugs channel yet. Ask a mod.');
   if (!(await ensureBotAccess(channel))) return say(interaction, 'I can\'t post in that channel yet. Ask a mod to fix my permissions.');
   const embed = new EmbedBuilder()
     .setColor(0xff5f5f)
     .setAuthor({ name: interaction.member?.displayName || interaction.user.username, iconURL: interaction.user.displayAvatarURL() })
-    .setTitle('Bug report')
+    .setTitle(`${game.emoji} ${game.name} bug report`)
     .setDescription(interaction.fields.getTextInputValue('what'))
     .addFields(
       { name: 'Where', value: interaction.fields.getTextInputValue('where'), inline: true },
@@ -43,4 +47,4 @@ async function submit(interaction) {
   return say(interaction, `Thanks, got it: ${msg.url}\nReply under it with a screenshot or video if you have one.`);
 }
 
-module.exports = { data, execute, modals: { 'bug:submit': submit } };
+module.exports = { data, execute, modals: Object.fromEntries(games.list().map((g) => ['bug:submit:' + g.id, submit])) };

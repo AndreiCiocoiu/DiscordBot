@@ -3,12 +3,15 @@ const {
   TextInputStyle, ActionRowBuilder,
 } = require('discord.js');
 const config = require('../config');
-const { findChannel, say, ensureBotAccess, NO_ACCESS } = require('../util');
+const { say, ensureBotAccess, NO_ACCESS } = require('../util');
+const games = require('../games');
 
-const data = new SlashCommandBuilder().setName('suggest').setDescription('Suggest something for the game');
+const data = new SlashCommandBuilder().setName('suggest').setDescription('Suggest something for one of our games')
+  .addStringOption((o) => o.setName('game').setDescription('Which game').setRequired(true)
+    .addChoices(...games.list().map((g) => ({ name: g.name, value: g.id }))));
 
 async function execute(interaction) {
-  const modal = new ModalBuilder().setCustomId('suggest:submit').setTitle('Suggestion');
+  const modal = new ModalBuilder().setCustomId('suggest:submit:' + (interaction.options.getString('game') || 'egg')).setTitle('Suggestion');
   modal.addComponents(
     new ActionRowBuilder().addComponents(
       new TextInputBuilder().setCustomId('idea').setLabel('Your idea').setStyle(TextInputStyle.Paragraph)
@@ -19,11 +22,13 @@ async function execute(interaction) {
 }
 
 async function submit(interaction) {
-  const channel = findChannel(interaction.guild, 'suggestions');
+  const game = games.get(interaction.customId.split(':')[2]) || games.get('egg');
+  const channel = games.channel(interaction.guild, game, 'suggestions');
   if (!channel) return say(interaction, 'There is no suggestions channel yet. Ask a mod.');
   if (!(await ensureBotAccess(channel))) return say(interaction, 'I can\'t post in that channel yet. Ask a mod to fix my permissions.');
   const embed = new EmbedBuilder()
-    .setColor(config.color)
+    .setColor(game.color)
+    .setTitle(`${game.emoji} ${game.name} idea`)
     .setAuthor({ name: interaction.member?.displayName || interaction.user.username, iconURL: interaction.user.displayAvatarURL() })
     .setDescription(interaction.fields.getTextInputValue('idea'))
     .setTimestamp();
@@ -32,4 +37,4 @@ async function submit(interaction) {
   return say(interaction, `Posted: ${msg.url}`);
 }
 
-module.exports = { data, execute, modals: { 'suggest:submit': submit } };
+module.exports = { data, execute, modals: Object.fromEntries(games.list().map((g) => ['suggest:submit:' + g.id, submit])) };
