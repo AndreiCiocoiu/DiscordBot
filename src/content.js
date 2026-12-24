@@ -11,17 +11,17 @@ const rules = [
   ['No spam',
     'Same message over and over, walls of caps, emoji floods, mass pinging. Don\'t ping mods or everyone unless it is actually urgent.'],
   ['No begging',
-    'Don\'t ask for free eggs, coins, Robux, admin or "can you give me a rare". The answer is no and it gets old fast.'],
+    'Don\'t ask for free coins, Robux, VIP or admin. The answer is no and it gets old fast.'],
   ['Never give out your account stuff',
-    'Not your password, not your cookie, not your 2FA code. Not to a mod, not to me, not to a "Roblox employee". Nobody from the game will ever ask. If a link says "free Robux" or "verify to get an egg", it is a scam, report it, don\'t click it.'],
-  ['Trade in game only',
-    'No selling eggs, coins or accounts for real money, Robux or gift cards, and no account trading. If someone wants you to "trade first" outside the game, walk away.'],
+    'Not your password, not your cookie, not your 2FA code. Not to a mod, not to me, not to a "Roblox employee". Nobody from the game will ever ask. If a link says "free Robux" or "verify to get VIP", it is a scam, report it, don\'t click it.'],
+  ['No buying or selling',
+    'No selling accounts, coins or anything else from the game for money, Robux or gift cards.'],
   ['Exploits',
-    'Found a way to cheat or duplicate stuff? Don\'t post it, don\'t brag about it. DM a mod. Posting or sharing exploits is a ban.'],
+    'Found a way to cheat? Don\'t post it, don\'t brag about it. DM a mod. Posting or sharing exploits is a ban.'],
   ['No ads',
-    'No other servers, no "sub to me", no selling stuff. Posting your own clips or TikToks of our games is fine.'],
+    'No other servers, no "sub to me", no selling stuff. Posting your own clips or TikToks of our game is fine.'],
   ['Right channel, English',
-    'Keep topics in the right channel, and each game in its own channels. Chat in English so the mods can read it.'],
+    'Keep topics in the right channel. Chat in English so the mods can read it.'],
   ['Mods have the last word',
     'Think a ruling was unfair? Message a mod politely in DMs, don\'t argue in the chat.'],
 ];
@@ -31,35 +31,20 @@ const punishments =
   'Discord is 13+, so if you\'re younger than that you shouldn\'t be here yet. That\'s Discord\'s rule, not ours.';
 
 const welcome =
-  'This is the home of **Moft Studio** on Roblox: **🥚 Egg Bowling: 1 in 1,000,000** and **🦖 Mine a Dino**. Updates, codes, bug reports and chat for both games live here.\n\n' +
-  '**1.** Read the rules and press the green button under them.\n' +
-  '**2.** Pick the games you play. Each game gets its own channels, so you only see what you care about.\n\n' +
-  'Join the Moft Studio group on Roblox too: it gives a free reward in both games.';
+  'This is the home of **Moft Studio** on Roblox and our game **Stack on Sleeping Dad**.\n\n' +
+  'Dad is asleep. Take turns piling things on his belly: a pizza box, the toaster, the fridge, the cat. ' +
+  'Let go while he snores. Whoever wakes him up gets thrown out.\n\n' +
+  '**1.** Read the rules and press the green button under them. That opens the rest of the server.\n' +
+  '**2.** Say hi in general.\n\n' +
+  'Join the Moft Studio group on Roblox too: 10% more coins from every match, and the Moft Community hat.';
 
-// Keep this in step with Catalog.Codes in the game. Add a line here when you add a code there.
-const codes = [
-  ['XMAS', '300 coins + 75 XP'],
-  ['RELEASE', '500 coins + 100 XP'],
-  ['BONK', '250 coins + 50 XP'],
-];
-const codesHow =
-  'Open the **Quests** window in the game, type the code in the box at the bottom and hit **REDEEM**.\n' +
-  'Each code works once per player. Type it exactly as shown, capitals or not doesn\'t matter.';
-
-// Mine a Dino: keep in step with CODES in the game's Systems/Rewards (the public ones only)
-const dinoCodes = [
-  ['RELEASE', '1,000 coins'],
-  ['THANKYOU', '50 gems'],
-  ['MERRYXMAS', '150 gems + 5 TNT (24 Dec to 1 Jan)'],
-];
-const dinoCodesHow =
-  'Press the **Codes** button in the game\'s menu, type the code and press **REDEEM**.\n' +
-  'Each code works once per player.';
+// added to the welcome message for as long as players can't open the game on Roblox
+const notOpenYet = '\n\n**The game is still being tested, so it isn\'t open yet.** You\'ll hear it here first.';
 
 const bugGuide =
   'Found a bug? Use **/bug** and fill in the three boxes:\n' +
   '- what happened\n' +
-  '- where it happened (which map, which egg, which screen)\n' +
+  '- where it happened (living room, bath, camping, car or out on the street)\n' +
   '- what you play on (phone, tablet or PC)\n\n' +
   'A screenshot or a screen recording helps a lot, reply under your report with it. One bug per report please.\n' +
   'Got an idea instead? Use **/suggest**.';
@@ -67,4 +52,4 @@ const bugGuide =
 const updateFooter =
   '\n\n✅ means you read the whole update.\n👍 means you like it.\n👎 means you don\'t.\n\nThanks for playing and for all the feedback!';
 
-module.exports = { rules, punishments, welcome, codes, codesHow, dinoCodes, dinoCodesHow, bugGuide, updateFooter };
+module.exports = { rules, punishments, welcome, notOpenYet, bugGuide, updateFooter };

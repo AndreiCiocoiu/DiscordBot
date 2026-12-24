@@ -3,12 +3,9 @@ const {
   TextInputStyle, ActionRowBuilder,
 } = require('discord.js');
 const config = require('../config');
-const { say, ensureBotAccess, NO_ACCESS } = require('../util');
-const games = require('../games');
+const { findChannel, say, ensureBotAccess } = require('../util');
 
-const data = new SlashCommandBuilder().setName('bug').setDescription('Report a bug in one of our games')
-  .addStringOption((o) => o.setName('game').setDescription('Which game').setRequired(true)
-    .addChoices(...games.list().map((g) => ({ name: g.name, value: g.id }))));
+const data = new SlashCommandBuilder().setName('bug').setDescription(`Report a bug in ${config.game.full}`);
 
 function row(id, label, style, placeholder, max, required = true) {
   return new ActionRowBuilder().addComponents(
@@ -18,24 +15,23 @@ function row(id, label, style, placeholder, max, required = true) {
 }
 
 async function execute(interaction) {
-  const modal = new ModalBuilder().setCustomId('bug:submit:' + (interaction.options.getString('game') || 'egg')).setTitle('Bug report');
+  const modal = new ModalBuilder().setCustomId('bug:submit').setTitle('Bug report');
   modal.addComponents(
     row('what', 'What happened?', TextInputStyle.Paragraph, 'Tell us what went wrong', 1000),
-    row('where', 'Where did it happen?', TextInputStyle.Short, 'Map, egg, screen...', 100),
+    row('where', 'Where did it happen?', TextInputStyle.Short, 'Living room, bath, camping, car, street...', 100),
     row('device', 'What do you play on?', TextInputStyle.Short, 'Phone, tablet or PC', 60),
   );
   return interaction.showModal(modal);
 }
 
 async function submit(interaction) {
-  const game = games.get(interaction.customId.split(':')[2]) || games.get('egg');
-  const channel = games.channel(interaction.guild, game, 'bugs');
+  const channel = findChannel(interaction.guild, 'bugs');
   if (!channel) return say(interaction, 'There is no bugs channel yet. Ask a mod.');
   if (!(await ensureBotAccess(channel))) return say(interaction, 'I can\'t post in that channel yet. Ask a mod to fix my permissions.');
   const embed = new EmbedBuilder()
     .setColor(0xff5f5f)
     .setAuthor({ name: interaction.member?.displayName || interaction.user.username, iconURL: interaction.user.displayAvatarURL() })
-    .setTitle(`${game.emoji} ${game.name} bug report`)
+    .setTitle('Bug report')
     .setDescription(interaction.fields.getTextInputValue('what'))
     .addFields(
       { name: 'Where', value: interaction.fields.getTextInputValue('where'), inline: true },
@@ -47,4 +43,4 @@ async function submit(interaction) {
   return say(interaction, `Thanks, got it: ${msg.url}\nReply under it with a screenshot or video if you have one.`);
 }
 
-module.exports = { data, execute, modals: Object.fromEntries(games.list().map((g) => ['bug:submit:' + g.id, submit])) };
+module.exports = { data, execute, modals: { 'bug:submit': submit } };

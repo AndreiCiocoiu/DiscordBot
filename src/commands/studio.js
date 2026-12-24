@@ -1,249 +1,214 @@
-// /studio -> turns the Egg Bowling server into the Moft Studio server, where people pick their games.
-// Like /lock it first shows exactly what it will change and does nothing until you press Confirm.
-//  1. renames the server to "Moft Studio" (if my role has Manage Server)
-//  2. makes an "Egg Bowling" and a "Mine a Dino" role
-//  3. moves the Egg Bowling channels (updates, codes, bugs, suggestions, trading...) into a 🥚 EGG BOWLING
-//     category that only people with the Egg Bowling role see
-//  4. makes a 🦖 MINE A DINO category with dino-updates, dino-codes, dino-chat, dino-bugs and dino-suggestions,
-//     set up like their Egg Bowling twins, only for the Mine a Dino role
-//  5. makes #pick-your-game under the rules with the game buttons, and re-posts the welcome message
-// Shared channels (welcome, rules, general, staff rooms...) are left as they are.
-// Running it again only does what's still missing.
+// /studio -> builds the Moft Studio server around the game in src/config.js, and takes the old games away.
+// It first shows exactly what it will change and does nothing until you press a button.
+//  1. makes the game's category and channels (only what's missing), for everyone past the rules
+//  2. changes my profile picture, refreshes the rules, welcome message, bug guide and staff list
+//  3. last, once all of that worked: the old games' channels, game picker and roles are either deleted,
+//     or moved to a hidden 📦 ARCHIVE category, whichever button you press
+// Shared channels (welcome, rules, general, staff rooms...) stay as they are.
 const {
   SlashCommandBuilder, PermissionFlagsBits: P, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType,
 } = require('discord.js');
+const path = require('path');
 const config = require('../config');
-const { findChannel, findMemberRole, say, EPHEMERAL } = require('../util');
-const { botAccess, isStaffRole } = require('../gate');
-const games = require('../games');
+const { findChannel, findMemberRole, letters, say, EPHEMERAL } = require('../util');
+const { isStaffRole } = require('../gate');
 const post = require('./post');
+const staffCmd = require('./staff');
 const logs = require('../logs');
+
+const AVATAR = path.join(__dirname, '..', '..', 'assets', 'avatar-dad.png');
 
 const data = new SlashCommandBuilder()
   .setName('studio')
-  .setDescription('Make this the Moft Studio server: people pick Egg Bowling and/or Mine a Dino')
+  .setDescription(`Build the server around ${config.game.full} and remove the old games`)
   .setDefaultMemberPermissions(P.Administrator);
 
-const DINO_CHANNELS = [
-  // kind, name, twin (the Egg Bowling channel whose permissions it copies)
-  ['updates', '📢-dino-updates', 'updates'],
-  ['codes', '🎟️-dino-codes', 'codes'],
-  ['chat', '💬-dino-chat', null],
-  ['bugs', '🐛-dino-bugs', 'bugs'],
-  ['suggestions', '💡-dino-suggestions', 'suggestions'],
-];
-
-const pending = new Set();
+// userId -> what the preview showed. Only the things on that list are ever removed.
+const pending = new Map();
+const EXPIRES = 10 * 60 * 1000;
 
 function findCategory(guild, name) {
-  const want = name.toLowerCase().replace(/[^a-z ]/g, '').trim();
-  return guild.channels.cache.find((c) => c.type === ChannelType.GuildCategory
-    && c.name.toLowerCase().replace(/[^a-z ]/g, '').trim() === want) || null;
-}
-
-// the Egg Bowling channels that move into its category
-function eggChannels(guild) {
-  const egg = config.games.egg;
-  const out = new Map();
-  for (const kind of Object.keys(egg.channels)) {
-    const c = games.channel(guild, egg, kind);
-    if (c) out.set(c.id, c);
-  }
-  for (const word of egg.extra) {
-    const c = findChannel(guild, word);
-    if (c) out.set(c.id, c);
-  }
-  const shared = ['welcome', 'rules', 'general', 'pick', 'modlogs', 'serverlogs', 'staffcommands', 'staffchat']
-    .map((k) => findChannel(guild, k)).filter(Boolean).map((c) => c.id);
-  for (const id of shared) out.delete(id);
-  return [...out.values()];
+  return guild.channels.cache.find((c) => c.type === ChannelType.GuildCategory && letters(c.name) === letters(name)) || null;
 }
 
 async function plan(guild) {
   await guild.channels.fetch();
   await guild.roles.fetch();
-  const me = guild.members.me;
-  const egg = config.games.egg;
-  const dino = config.games.dino;
+  const { retired, game } = config;
+  const cats = retired.categories.map((n) => findCategory(guild, n)).filter(Boolean);
+  const catIds = new Set(cats.map((c) => c.id));
+  const old = [...guild.channels.cache.values()].filter((c) => !c.isThread() && c.type !== ChannelType.GuildCategory
+    && (catIds.has(c.parentId) || retired.channels.some((n) => letters(c.name) === letters(n))));
+  const roles = [...guild.roles.cache.values()].filter((r) => !r.managed && retired.roles.some((n) => letters(r.name) === letters(n)));
   return {
-    rename: guild.name !== config.studioName,
-    canRename: me.permissions.has(P.ManageGuild),
-    roles: games.list().filter((g) => !games.role(guild, g)),
-    eggCat: findCategory(guild, egg.category),
-    eggMove: eggChannels(guild),
-    dinoCat: findCategory(guild, dino.category),
-    dinoMake: DINO_CHANNELS.filter(([kind]) => !games.channel(guild, dino, kind)),
-    pick: findChannel(guild, 'pick'),
+    cat: findCategory(guild, game.category),
+    make: game.rooms.filter((r) => !findChannel(guild, r.key)),
     rules: findChannel(guild, 'rules'),
     member: findMemberRole(guild),
+    cats, old, roles,
   };
+}
+
+// has somebody (not a bot) written in here? Those are worth a second look before deleting.
+async function hasPosts(channel) {
+  if (!channel.isTextBased()) return false;
+  const recent = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+  return !recent || recent.some((m) => !m.author.bot); // can't read it: say so rather than stay quiet
 }
 
 async function execute(interaction) {
   if (!interaction.memberPermissions.has(P.Administrator)) return say(interaction, 'Admins only.');
+  await interaction.deferReply({ flags: EPHEMERAL });
   const guild = interaction.guild;
   const p = await plan(guild);
-  if (!p.rules) return say(interaction, 'I can\'t find your rules channel, so I won\'t change anything. Run /check to see what I found.');
-  const egg = config.games.egg;
-  const dino = config.games.dino;
-  pending.add(interaction.user.id);
+  if (!p.rules) return interaction.editReply('I can\'t find your rules channel, so I won\'t change anything. Run /check to see what I found.');
+  const { game } = config;
+  const written = [];
+  for (const c of p.old) if (await hasPosts(c)) written.push(c);
+  const removing = p.old.length + p.cats.length + p.roles.length > 0;
+  pending.set(interaction.user.id, {
+    at: Date.now(), channels: p.old.map((c) => c.id), cats: p.cats.map((c) => c.id), roles: p.roles.map((r) => r.id),
+  });
   const text = [
-    '**This is what I will do:**',
-    p.rename ? (p.canRename ? `• Rename the server to **${config.studioName}**`
-      : `• Rename the server to **${config.studioName}**: I can't (my role needs Manage Server), so do that one yourself in Server Settings`) : null,
-    p.roles.length ? `• Make the ${p.roles.map((g) => `**${g.emoji} ${g.role}**`).join(' and ')} role${p.roles.length > 1 ? 's' : ''}` : null,
-    p.eggMove.length
-      ? `• Put ${p.eggMove.map((c) => '#' + c.name).join(', ')} in ${p.eggCat ? `the **${p.eggCat.name}**` : `a new **${egg.category}**`} category, only for people with the Egg Bowling role`
-      : '• (No Egg Bowling channels found to move. Run /check.)',
-    p.dinoMake.length ? `• Make ${p.dinoMake.map(([, n]) => '#' + n).join(', ')} in ${p.dinoCat ? `**${p.dinoCat.name}**` : `a new **${dino.category}**`} category, only for people with the Mine a Dino role` : null,
-    p.pick ? `• Refresh the game buttons in ${p.pick}` : `• Make **#🎮-pick-your-game** under ${p.rules} with the game buttons (read only)`,
-    '• Give everyone already here the Egg Bowling role, so nobody loses the channels they had',
-    '• Re-post the welcome message for Moft Studio',
-    '• Leave welcome, rules, general and the staff rooms as they are; staff and I keep seeing everything',
-    '',
-    'After the rules button, new people get the game buttons straight away. Running /studio again only does what\'s missing.',
+    '**New**',
+    p.make.length
+      ? `• ${p.cat ? `In **${p.cat.name}**` : `A **${game.category}** category with`}: ${p.make.map((r) => '#' + r.name).join(', ')}`
+      : `• All the ${game.name} channels are already there`,
+    '• New profile picture for me, and fresh rules, welcome message and bug guide',
+    removing ? '\n**Old**' : null,
+    p.old.length ? `• ${p.old.length} channels go: ${p.old.map((c) => '#' + c.name).join(', ')}` : null,
+    p.cats.length ? `• Categories: ${p.cats.map((c) => c.name).join(', ')}` : null,
+    p.roles.length ? `• Roles: ${p.roles.map((r) => r.name).join(', ')}` : null,
+    written.length ? `• ⚠️ People have written in ${written.join(', ')}. Deleting takes those messages too.` : null,
+    '\nEverything else stays as it is.',
+    removing ? '**Delete can\'t be undone.** "Keep hidden" moves the old channels to a hidden archive only staff can see, and leaves the old roles.' : null,
   ].filter((x) => x !== null).join('\n');
-  const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('studio:confirm').setLabel('Do it').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId('studio:cancel').setLabel('Cancel').setStyle(ButtonStyle.Secondary),
-  );
-  return interaction.reply({ content: text.slice(0, 1990), components: [row], flags: EPHEMERAL });
+  const row = new ActionRowBuilder();
+  if (removing) {
+    row.addComponents(
+      new ButtonBuilder().setCustomId('studio:delete').setLabel('Do it, delete the old ones').setStyle(ButtonStyle.Danger),
+      new ButtonBuilder().setCustomId('studio:keep').setLabel('Do it, keep old ones hidden').setStyle(ButtonStyle.Primary),
+    );
+  } else row.addComponents(new ButtonBuilder().setCustomId('studio:keep').setLabel('Do it').setStyle(ButtonStyle.Success));
+  row.addComponents(new ButtonBuilder().setCustomId('studio:cancel').setLabel('Cancel').setStyle(ButtonStyle.Secondary));
+  return interaction.editReply({ content: text.slice(0, 1990), components: [row] });
 }
 
-// a game-only channel: hidden from @everyone and Member, open to the game role, staff and me
-async function gameOnly(channel, gameRole, memberRole, staff) {
-  const guild = channel.guild;
-  await botAccess(channel);
-  for (const r of staff) await channel.permissionOverwrites.edit(r.id, { ViewChannel: true });
-  await channel.permissionOverwrites.edit(gameRole.id, { ViewChannel: true });
-  if (memberRole && channel.permissionOverwrites.cache.has(memberRole.id)) {
-    await channel.permissionOverwrites.edit(memberRole.id, { ViewChannel: null });
-  }
-  await channel.permissionOverwrites.edit(guild.roles.everyone.id, { ViewChannel: false });
+const BOT_ALLOW = [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.AttachFiles, P.AddReactions, P.ReadMessageHistory, P.ManageMessages];
+
+// who can see and write: everyone past the rules (or everybody, if there is no Member role)
+function access(guild, member, staff, readOnly) {
+  const everyone = guild.roles.everyone.id;
+  const see = [P.ViewChannel, P.ReadMessageHistory, P.AddReactions];
+  const write = [P.SendMessages, P.EmbedLinks, P.AttachFiles];
+  const people = readOnly ? { allow: see, deny: [P.SendMessages] } : { allow: [...see, ...write], deny: [] };
+  return [
+    ...(member ? [{ id: everyone, deny: [P.ViewChannel] }, { id: member.id, ...people }] : [{ id: everyone, ...people }]),
+    ...staff.map((r) => ({ id: r.id, allow: [...see, ...write] })),
+    { id: guild.members.me.id, allow: BOT_ALLOW },
+  ];
 }
 
-async function ensureCategory(guild, existing, name, gameRole, memberRole, staff) {
-  let cat = existing;
-  if (!cat) cat = await guild.channels.create({ name, type: ChannelType.GuildCategory, reason: 'Moft Studio: game category' });
-  await gameOnly(cat, gameRole, memberRole, staff);
-  return cat;
-}
-
-async function confirm(interaction) {
-  if (!pending.delete(interaction.user.id)) {
+async function run(interaction, remove) {
+  const shown = pending.get(interaction.user.id);
+  pending.delete(interaction.user.id);
+  if (!shown || Date.now() - shown.at > EXPIRES) {
     return interaction.update({ content: 'That preview expired. Run /studio again.', components: [] });
   }
   const guild = interaction.guild;
-  const me = guild.members.me;
+  const { game } = config;
   await interaction.update({ content: 'Working on it...', components: [] });
   logs.quiet(5 * 60 * 1000);
-  logs.post(guild, { emoji: '🎮', title: 'Moft Studio setup', kind: 'staff', fields: [['By', logs.name(interaction.member)], ['What', 'Game roles, game categories and the game picker']] });
   const progress = (t) => interaction.editReply({ content: t.slice(0, 1990), components: [] }).catch(() => {});
   const done = [];
   const problems = [];
   try {
     const p = await plan(guild);
-    const staff = guild.roles.cache.filter((r) => r.id !== guild.roles.everyone.id && isStaffRole(r)).map((r) => r);
+    const staff = [...guild.roles.cache.values()].filter((r) => r.id !== guild.roles.everyone.id && isStaffRole(r));
 
-    // 1. the name
-    if (p.rename && p.canRename) {
-      try { await guild.setName(config.studioName, 'Moft Studio'); done.push(`Server renamed to ${config.studioName}`); } catch (e) { problems.push(`rename: ${e.message}`); }
-    } else if (p.rename) problems.push(`Rename the server to ${config.studioName} yourself (my role has no Manage Server).`);
-
-    // 2. the roles
-    for (const g of p.roles) {
-      await guild.roles.create({ name: g.role, color: g.color, mentionable: true, reason: 'Moft Studio: game role' });
-      done.push(`Made the ${g.role} role`);
-    }
-    await guild.roles.fetch();
-    const eggRole = games.role(guild, config.games.egg);
-    const dinoRole = games.role(guild, config.games.dino);
-    for (const r of [eggRole, dinoRole]) {
-      if (r.position >= me.roles.highest.position) {
-        return progress(`My role has to sit above ${r} in Server Settings > Roles. Drag "${me.roles.highest.name}" up and run /studio again.\n${done.join('\n')}`);
-      }
-    }
-
-    // 3. everyone already here keeps their Egg Bowling channels
-    await progress('Giving everyone already here the Egg Bowling role...');
-    const members = await guild.members.fetch();
-    let given = 0;
-    for (const m of members.values()) {
-      if (m.user.bot || m.roles.cache.has(eggRole.id)) continue;
-      if (p.member && !m.roles.cache.has(p.member.id)) continue; // not past the rules yet: they'll pick
-      try { logs.ignoreRoleFor(m.id); await m.roles.add(eggRole, 'Moft Studio: was already here for Egg Bowling'); given++; } catch (e) { /* counted below */ }
-    }
-    done.push(`Gave ${given} people the Egg Bowling role`);
-
-    // 4. Egg Bowling category
-    await progress('Setting up the Egg Bowling channels...');
-    const eggCat = await ensureCategory(guild, p.eggCat, config.games.egg.category, eggRole, p.member, staff);
-    let moved = 0;
-    for (const c of p.eggMove) {
-      try {
-        if (c.parentId !== eggCat.id) await c.setParent(eggCat.id, { lockPermissions: false, reason: 'Moft Studio' });
-        await gameOnly(c, eggRole, p.member, staff);
-        moved++;
-      } catch (e) { problems.push(`#${c.name}: ${e.message}`); }
-    }
-    done.push(`${moved} Egg Bowling channels are now only for the Egg Bowling role`);
-
-    // 5. Mine a Dino category and channels, copying their Egg Bowling twin's settings (read only and so on)
-    await progress('Making the Mine a Dino channels...');
-    const dinoCat = await ensureCategory(guild, p.dinoCat, config.games.dino.category, dinoRole, p.member, staff);
-    for (const [kind, name, twinKind] of DINO_CHANNELS) {
-      let ch = games.channel(guild, config.games.dino, kind);
-      try {
-        if (!ch) {
-          const twin = twinKind ? games.channel(guild, config.games.egg, twinKind) : null;
-          const overwrites = twin ? twin.permissionOverwrites.cache.map((ow) => ({
-            id: ow.id === eggRole.id ? dinoRole.id : ow.id, allow: ow.allow, deny: ow.deny, type: ow.type,
-          })) : [];
-          ch = await guild.channels.create({
-            name, type: ChannelType.GuildText, parent: dinoCat.id, permissionOverwrites: overwrites,
-            topic: `${config.games.dino.emoji} Mine a Dino ${kind}`, reason: 'Moft Studio: Mine a Dino channel',
-          });
-          done.push(`Made ${ch}`);
-        } else if (ch.parentId !== dinoCat.id) {
-          await ch.setParent(dinoCat.id, { lockPermissions: false, reason: 'Moft Studio' });
-        }
-        await gameOnly(ch, dinoRole, p.member, staff);
-      } catch (e) { problems.push(`#${name}: ${e.message}`); }
-    }
-
-    // 6. #pick-your-game under the rules, read only, for everyone past the rules
-    let pick = p.pick;
-    if (!pick) {
-      pick = await guild.channels.create({
-        name: '🎮-pick-your-game', type: ChannelType.GuildText, parent: p.rules.parentId || undefined,
-        position: p.rules.rawPosition + 1, topic: 'Pick which Moft Studio games you play', reason: 'Moft Studio: game picker',
+    // 1. the category, right under the one #general is in
+    let cat = p.cat;
+    if (!cat) {
+      cat = await guild.channels.create({
+        name: game.category, type: ChannelType.GuildCategory, permissionOverwrites: access(guild, p.member, staff, false), reason: '/studio',
       });
-      done.push(`Made ${pick}`);
+      const above = findChannel(guild, 'general')?.parent;
+      if (above) await cat.setPosition(above.position + 1, { reason: '/studio' }).catch((e) => problems.push(`moving the category: ${e.message}`));
+      done.push(`Made ${cat.name}`);
     }
-    await botAccess(pick);
-    const everyone = guild.roles.everyone.id;
-    if (p.member) {
-      await pick.permissionOverwrites.edit(everyone, { ViewChannel: false });
-      await pick.permissionOverwrites.edit(p.member.id, { ViewChannel: true, ReadMessageHistory: true, SendMessages: false, AddReactions: false });
-    } else {
-      await pick.permissionOverwrites.edit(everyone, { ViewChannel: true, ReadMessageHistory: true, SendMessages: false, AddReactions: false });
+    for (const r of p.make) {
+      const ch = await guild.channels.create({
+        name: r.name, type: ChannelType.GuildText, parent: cat.id, topic: r.topic,
+        permissionOverwrites: access(guild, p.member, staff, r.readOnly), reason: '/studio',
+      });
+      done.push(`Made ${ch}`);
     }
-    for (const r of staff) await pick.permissionOverwrites.edit(r.id, { ViewChannel: true });
 
-    // 7. the messages
-    for (const w of ['pick', 'welcome', 'dinocodes']) {
+    // 2. my face and the messages
+    try { await guild.client.user.setAvatar(AVATAR); done.push('Changed my profile picture'); } catch (e) { problems.push(`profile picture: ${e.message}`); }
+    for (const w of ['rules', 'welcome', 'bugs']) {
       try { done.push(await post.publish(guild, w)); } catch (e) { problems.push(`${w}: ${e.message}`); }
     }
-
-    return progress([
-      '**Done.**', ...done.map((x) => '• ' + x),
-      problems.length ? '\n**Needs a look:**' : null, ...problems.map((x) => '• ' + x),
-      '\nPost Mine a Dino updates with `/update game:Mine a Dino`.',
-    ].filter(Boolean).join('\n'));
+    await refreshStaffList(guild).catch((e) => problems.push(`staff list: ${e.message}`));
   } catch (e) {
     console.error('studio failed:', e);
-    return progress(`Stopped: ${e.message}\n${done.join('\n')}\nFix it and run /studio again, it carries on from where it stopped.`);
+    return progress(`Stopped: ${e.message}\nNothing old was removed.\n${done.join('\n')}\nFix it and run /studio again, it carries on from where it stopped.`);
   }
+
+  // 3. the old games: only what the preview showed
+  await progress('The new channels are up. Now the old ones...');
+  const get = (id) => guild.channels.cache.get(id);
+  const channels = shown.channels.map(get).filter(Boolean);
+  const cats = shown.cats.map(get).filter(Boolean);
+  let gone = 0;
+  if (remove) {
+    for (const c of channels) try { await c.delete('/studio: old game'); gone++; } catch (e) { problems.push(`#${c.name}: ${e.message}`); }
+    for (const c of cats) {
+      // somebody made a new channel in there since the preview: leave it alone
+      if (guild.channels.cache.some((k) => k.parentId === c.id)) { problems.push(`${c.name} isn't empty, so I left it`); continue; }
+      try { await c.delete('/studio: old game'); } catch (e) { problems.push(`${c.name}: ${e.message}`); }
+    }
+    for (const id of shown.roles) {
+      const r = guild.roles.cache.get(id);
+      if (r) try { await r.delete('/studio: old game'); done.push(`Deleted the ${r.name} role`); } catch (e) { problems.push(`role ${r.name}: ${e.message}`); }
+    }
+    if (gone) done.push(`Deleted ${gone} old channels`);
+  } else if (channels.length) {
+    try {
+      const staff = [...guild.roles.cache.values()].filter((r) => r.id !== guild.roles.everyone.id && isStaffRole(r));
+      const hidden = [
+        { id: guild.roles.everyone.id, deny: [P.ViewChannel] },
+        ...staff.map((r) => ({ id: r.id, allow: [P.ViewChannel, P.ReadMessageHistory] })),
+        { id: guild.members.me.id, allow: BOT_ALLOW },
+      ];
+      const box = findCategory(guild, config.archive)
+        || await guild.channels.create({ name: config.archive, type: ChannelType.GuildCategory, permissionOverwrites: hidden, reason: '/studio' });
+      for (const c of channels) {
+        // hide it first, so it is never open in between
+        try { await c.permissionOverwrites.set(hidden, '/studio: archive'); await c.setParent(box.id, { lockPermissions: false, reason: '/studio' }); gone++; } catch (e) { problems.push(`#${c.name}: ${e.message}`); }
+      }
+      for (const c of cats) {
+        if (guild.channels.cache.some((k) => k.parentId === c.id)) continue;
+        try { await c.delete('/studio: empty old category'); } catch (e) { problems.push(`${c.name}: ${e.message}`); }
+      }
+      if (gone) done.push(`Moved ${gone} old channels to ${box.name}`);
+    } catch (e) { problems.push(`archive: ${e.message}`); }
+  }
+  logs.post(guild, { emoji: '😴', title: 'Moft Studio setup', kind: 'staff', fields: [['By', logs.name(interaction.member)], ['Game', game.full], ['Old channels', gone ? `${gone} ${remove ? 'deleted' : 'archived'}` : 'none']] });
+  return progress([
+    '**Done.**', ...done.map((x) => '• ' + x),
+    problems.length ? '\n**Needs a look:**' : null, ...problems.map((x) => '• ' + x),
+  ].filter(Boolean).join('\n'));
+}
+
+// the pinned list in #staff-commands
+async function refreshStaffList(guild) {
+  const ch = findChannel(guild, 'staffcommands');
+  if (!ch) return;
+  const sheet = staffCmd.cheatSheet();
+  const recent = await ch.messages.fetch({ limit: 100 });
+  const old = recent.find((m) => m.author.id === guild.client.user.id && m.embeds[0]?.title === sheet.data.title);
+  if (old) await old.edit({ embeds: [sheet] });
 }
 
 async function cancel(interaction) {
@@ -251,4 +216,8 @@ async function cancel(interaction) {
   return interaction.update({ content: 'Cancelled. Nothing was changed.', components: [] });
 }
 
-module.exports = { data, execute, buttons: { 'studio:confirm': confirm, 'studio:cancel': cancel } };
+module.exports = {
+  data,
+  execute,
+  buttons: { 'studio:delete': (i) => run(i, true), 'studio:keep': (i) => run(i, false), 'studio:cancel': cancel },
+};

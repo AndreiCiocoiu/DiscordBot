@@ -1,5 +1,5 @@
 // Draws the welcome picture on top of the game's own art:
-// avatar, name and member number on the open sky above the eggs.
+// avatar, name and member number in the night sky, left of Dad's pile.
 const path = require('path');
 const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
 
@@ -16,16 +16,9 @@ const family = `"${FONT}", "DejaVu Sans", sans-serif`;
 const W = 1000;
 const H = 563;
 
-const BACKGROUNDS = {
-  cartoon: path.join(__dirname, '..', 'assets', 'welcome-cartoon.jpg'),
-  '3d': path.join(__dirname, '..', 'assets', 'welcome-3d.jpg'),
-};
-const cache = {};
-async function background(style) {
-  const file = BACKGROUNDS[style] || BACKGROUNDS.cartoon;
-  if (!cache[file]) cache[file] = loadImage(file);
-  return cache[file];
-}
+const ART = path.join(__dirname, '..', 'assets', 'welcome-dad.jpg');
+let art = null;
+const background = () => { art = art || loadImage(ART); return art; };
 
 function fit(ctx, text, maxWidth, start, min) {
   let size = start;
@@ -42,7 +35,7 @@ function fit(ctx, text, maxWidth, start, min) {
   return t;
 }
 
-// white text with a dark blue outline, like the game's own titles
+// white text with a dark outline, like the game's own titles
 function outlined(ctx, text, x, y, fill, stroke, width) {
   ctx.lineJoin = 'round';
   ctx.miterLimit = 2;
@@ -58,26 +51,19 @@ function outlined(ctx, text, x, y, fill, stroke, width) {
 }
 
 /**
- * @param {{ name: string, avatarUrl?: string|null, number?: number, style?: 'cartoon'|'3d' }} o
+ * @param {{ name: string, avatarUrl?: string|null, number?: number }} o
  * @returns {Promise<Buffer>} PNG
  */
-async function welcomeCard({ name, avatarUrl, number, style = process.env.WELCOME_STYLE || 'cartoon' }) {
+async function welcomeCard({ name, avatarUrl, number }) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
 
-  ctx.drawImage(await background(style), 0, 0, W, H);
-
-  // a touch of darkening at the top so white text reads on bright sky
-  const shade = ctx.createLinearGradient(0, 0, 0, 230);
-  shade.addColorStop(0, 'rgba(10,40,120,0.30)');
-  shade.addColorStop(1, 'rgba(10,40,120,0)');
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, W, 230);
+  ctx.drawImage(await background(), 0, 0, W, H);
 
   // avatar
-  const ax = 175;
-  const ay = 112;
-  const ar = 74;
+  const ax = 108;
+  const ay = 118;
+  const ar = 66;
   ctx.save();
   ctx.shadowColor = 'rgba(10,30,100,0.45)';
   ctx.shadowBlur = 18;
@@ -102,7 +88,7 @@ async function welcomeCard({ name, avatarUrl, number, style = process.env.WELCOM
   } catch (e) {
     ctx.fillStyle = '#ffc93c';
     ctx.fillRect(ax - ar, ay - ar, ar * 2, ar * 2);
-    ctx.fillStyle = '#2a4fb0';
+    ctx.fillStyle = '#4a3f9e';
     ctx.font = `84px ${family}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -111,20 +97,20 @@ async function welcomeCard({ name, avatarUrl, number, style = process.env.WELCOM
   ctx.restore();
 
   // text
-  const tx = 285;
-  const tw = 685;
+  const tx = 200;
+  const tw = 365; // the pile starts right after it
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
 
-  ctx.font = `34px ${family}`;
-  outlined(ctx, 'WELCOME TO MOFT STUDIO', tx, 70, '#ffe27a', '#1d3f9c', 9);
+  ctx.font = `28px ${family}`;
+  outlined(ctx, 'WELCOME TO MOFT STUDIO', tx, 78, '#ffd65c', '#1b1540', 9);
 
-  const shown = fit(ctx, name, tw, 82, 38);
-  outlined(ctx, shown, tx, 152, '#ffffff', '#1d3f9c', 12);
+  const shown = fit(ctx, name, tw, 66, 32);
+  outlined(ctx, shown, tx, 146, '#ffffff', '#1b1540', 12);
 
   if (number) {
     ctx.font = `28px ${family}`;
-    outlined(ctx, `member #${number.toLocaleString('en-GB')}`, tx, 192, '#ffffff', '#1d3f9c', 8);
+    outlined(ctx, `member #${number.toLocaleString('en-GB')}`, tx, 184, '#ffffff', '#1b1540', 8);
   }
 
   return canvas.toBuffer('image/png');

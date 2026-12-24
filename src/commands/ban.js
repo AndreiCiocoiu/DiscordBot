@@ -26,7 +26,7 @@ async function execute(interaction) {
     const no = m.blocked(interaction, member);
     if (no) return say(interaction, no);
     if (!member.bannable) return say(interaction, 'I can\'t ban that person (check my role and the Ban Members permission).');
-    await m.dm(user, `You were banned from the Egg Bowling server: ${reason}`);
+    await m.dm(user, `You were banned from the Moft Studio server: ${reason}`);
   }
   await interaction.guild.members.ban(user.id, { reason: `${interaction.user.tag}: ${reason}`, deleteMessageSeconds: days * 86400 });
   await m.log(interaction.guild, { emoji: '🔨', title: 'Banned', kind: 'ban', target: user, mod: interaction.user, reason, fields: [['Duration', 'Permanent']] });

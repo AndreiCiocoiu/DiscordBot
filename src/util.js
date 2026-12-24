@@ -5,20 +5,24 @@ const config = require('./config');
 
 const EXACT_ONLY = new Set(['modlogs', 'serverlogs', 'staffcommands', 'staffchat']);
 
+const letters = (n) => n.toLowerCase().replace(/[^a-z]/g, '');
+const RETIRED = new Set([...config.retired.categories, config.archive].map(letters));
+
+// channels of the old games (and the archive): the bot never posts there
+function isRetired(channel) {
+  return !!channel.parent && RETIRED.has(letters(channel.parent.name));
+}
+
 // find a channel by the word it contains, or by an id in an env var (CHANNEL_RULES=123...)
 function findChannel(guild, key) {
   const envId = process.env['CHANNEL_' + key.toUpperCase()];
   if (envId) {
     const byId = guild.channels.cache.get(envId);
-    if (byId) return byId;
+    if (byId && !isRetired(byId)) return byId;
   }
   const words = [].concat(config.channels[key] || key);
-  // Mine a Dino's channels all have "dino" in the name; the Egg Bowling and shared keys never match them,
-  // so "updates" can't land on #dino-updates
-  const dinoKey = key.startsWith('dino');
-  const text = guild.channels.cache.filter((c) => c.isTextBased() && !c.isThread() && !c.isVoiceBased()
-    && (dinoKey || !c.name.toLowerCase().includes('dino')));
-  // names can have emoji and separators in them ("📜｜rules"), so compare the plain letters too
+  const text = guild.channels.cache.filter((c) => c.isTextBased() && !c.isThread() && !c.isVoiceBased() && !isRetired(c));
+  // names can have emoji and separators in them ("📜┃rules"), so compare the plain letters too
   const plain = (n) => n.toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '');
   for (const w of words) {
     const hit = text.find((c) => c.name === w || plain(c.name) === w);
@@ -78,4 +82,4 @@ async function ensureBotAccess(channel) {
 const NO_ACCESS =
   'I can\'t write in that channel. In Discord open the channel > Edit Channel > Permissions, add my role and allow Send Messages, Embed Links, Add Reactions and Read Message History. Or give my role Administrator.';
 
-module.exports = { findChannel, findMemberRole, isStaff, say, ensureBotAccess, NO_ACCESS, EPHEMERAL };
+module.exports = { findChannel, isRetired, letters, findMemberRole, isStaff, say, ensureBotAccess, NO_ACCESS, EPHEMERAL };

@@ -1,4 +1,4 @@
-// /post rules | welcome | bugs   -> posts (or refreshes) the fixed messages in their channels
+// /post rules | welcome | bug guide  -> posts (or refreshes) the fixed messages in their channels
 const {
   SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder,
   ButtonStyle, PermissionFlagsBits,
@@ -6,8 +6,8 @@ const {
 const config = require('../config');
 const content = require('../content');
 const { findChannel, findMemberRole, isStaff, say, ensureBotAccess, EPHEMERAL } = require('../util');
+const { stats } = require('../roblox');
 const logs = require('../logs');
-const games = require('../games');
 
 const data = new SlashCommandBuilder()
   .setName('post')
@@ -17,22 +17,22 @@ const data = new SlashCommandBuilder()
     o.setName('what').setDescription('Which message').setRequired(true).addChoices(
       { name: 'rules', value: 'rules' },
       { name: 'welcome', value: 'welcome' },
-      { name: 'Egg Bowling codes', value: 'codes' },
-      { name: 'Mine a Dino codes', value: 'dinocodes' },
-      { name: 'game picker', value: 'pick' },
       { name: 'bug guide', value: 'bugs' },
       { name: 'everything', value: 'all' },
     ),
   );
 
-function build(what, guild) {
+// the small print under each message, which is also how the bot finds its own message again
+const marker = (what) => `${config.studioName} · ${what === 'bugs' ? 'bug guide' : what}`;
+
+function build(what, guild, open) {
   if (what === 'rules') {
     const lines = content.rules.map(([t, d], i) => `**${i + 1}. ${t}**\n${d}`);
     const embed = new EmbedBuilder()
       .setColor(config.color)
       .setTitle('Rules')
       .setDescription(lines.join('\n\n') + '\n\n**What happens if you break them**\n' + content.punishments)
-      .setFooter({ text: 'egg-rules' });
+      .setFooter({ text: marker(what) });
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('rules:accept').setLabel('I read the rules').setStyle(ButtonStyle.Success),
     );
@@ -40,52 +40,40 @@ function build(what, guild) {
   }
   if (what === 'welcome') {
     const embed = new EmbedBuilder()
-      .setColor(0x8c5cf6)
+      .setColor(config.color)
       .setTitle(`Welcome to ${config.studioName}`)
-      .setDescription(content.welcome)
-      .setFooter({ text: 'egg-welcome' });
-    const row = new ActionRowBuilder().addComponents(
-      ...games.list().map((g) => new ButtonBuilder().setLabel(`Play ${g.name}`).setEmoji(g.emoji).setStyle(ButtonStyle.Link).setURL(g.gameUrl)),
-      new ButtonBuilder().setLabel('Moft Studio group').setStyle(ButtonStyle.Link).setURL(config.groupUrl),
-    );
+      .setDescription(content.welcome + (open ? '' : content.notOpenYet))
+      .setFooter({ text: marker(what) });
+    const row = new ActionRowBuilder();
+    if (open) row.addComponents(new ButtonBuilder().setLabel(`Play ${config.game.full}`).setStyle(ButtonStyle.Link).setURL(config.game.gameUrl));
+    row.addComponents(new ButtonBuilder().setLabel('Moft Studio group').setStyle(ButtonStyle.Link).setURL(config.groupUrl));
     return { embeds: [embed], components: [row] };
-  }
-  if (what === 'pick') return games.pickerMessage();
-  if (what === 'codes' || what === 'dinocodes') {
-    const dino = what === 'dinocodes';
-    const g = dino ? config.games.dino : config.games.egg;
-    const list = (dino ? content.dinoCodes : content.codes).map(([c, r]) => `\`${c}\`  ·  ${r}`).join('\n');
-    const embed = new EmbedBuilder()
-      .setColor(g.color)
-      .setTitle(`${g.emoji} ${g.name} codes`)
-      .setDescription(`${list}\n\n${dino ? content.dinoCodesHow : content.codesHow}`)
-      .setFooter({ text: 'egg-' + what });
-    return { embeds: [embed] };
   }
   const embed = new EmbedBuilder()
     .setColor(0xff5f5f)
     .setTitle('How to report a bug')
     .setDescription(content.bugGuide)
-    .setFooter({ text: 'egg-bugs' });
+    .setFooter({ text: marker(what) });
   return { embeds: [embed] };
 }
 
-const target = { rules: 'rules', welcome: 'welcome', codes: 'codes', dinocodes: 'dinocodes', pick: 'pick', bugs: 'bugs' };
-
-async function publish(guild, what) {
-  const channel = findChannel(guild, target[what]);
-  if (!channel) return `${what}: no ${target[what]} channel found, run /check to see what I found`;
+// refreshOnly: update the message if it is there, never post a new one
+async function publish(guild, what, { refreshOnly = false } = {}) {
+  const channel = findChannel(guild, what);
+  if (!channel) return `${what}: no ${what} channel found, run /check to see what I found`;
   if (!(await ensureBotAccess(channel))) {
     return `${what}: I can't write in ${channel}. Open the channel > Edit Channel > Permissions, add my role and allow Send Messages, Embed Links, Add Reactions, Read Message History (or give my role Administrator).`;
   }
-  const payload = build(what, guild);
-  const marker = 'egg-' + what;
-  const recent = await channel.messages.fetch({ limit: 30 }).catch(() => null);
-  const old = recent && recent.find((m) => m.author.id === guild.client.user.id && m.embeds[0]?.footer?.text === marker);
-  let msg;
-  if (old) msg = await old.edit(payload);
-  else msg = await channel.send(payload);
-  if ((what === 'bugs' || what === 'pick') && !msg.pinned) await msg.pin().catch(() => {});
+  // before the first /studio the old message carries the old marker ("egg-rules")
+  const mine = refreshOnly ? [marker(what)] : [marker(what), 'egg-' + what];
+  const recent = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+  const old = recent && recent.find((m) => m.author.id === guild.client.user.id && mine.includes(m.embeds[0]?.footer?.text));
+  if (!old && refreshOnly) return `${what}: nothing to refresh`;
+  // if Roblox doesn't answer, leave the Play button out rather than send people to a closed door
+  const open = what === 'welcome' ? await stats().then((s) => s.open, () => false) : false;
+  const payload = build(what, guild, open);
+  const msg = old ? await old.edit(payload) : await channel.send(payload);
+  if (what === 'bugs' && !msg.pinned) await msg.pin().catch(() => {});
   return `${what}: ${old ? 'updated' : 'posted'} in ${channel}`;
 }
 
@@ -93,7 +81,7 @@ async function execute(interaction) {
   if (!isStaff(interaction.member)) return say(interaction, 'Only mods can do that.');
   await interaction.deferReply({ flags: EPHEMERAL });
   const what = interaction.options.getString('what');
-  const list = what === 'all' ? ['welcome', 'rules', 'pick', 'codes', 'dinocodes', 'bugs'] : [what];
+  const list = what === 'all' ? ['welcome', 'rules', 'bugs'] : [what];
   const results = [];
   for (const w of list) {
     try {
@@ -107,23 +95,20 @@ async function execute(interaction) {
 
 // the green button under the rules
 async function accept(interaction) {
-  const role = findMemberRole(interaction.guild);
+  const guild = interaction.guild;
+  const role = findMemberRole(guild);
   if (!role) return say(interaction, 'There is no Member role yet. Tell a mod.');
   if (interaction.member.roles.cache.has(role.id)) return say(interaction, 'You are already in. Have fun.');
   try {
     logs.ignoreRoleFor(interaction.member.id);
     await interaction.member.roles.add(role, 'accepted the rules');
-    logs.post(interaction.guild, { emoji: '✅', title: 'Accepted the rules', kind: 'join', fields: [['Member', logs.name(interaction.member)]] });
+    logs.post(guild, { emoji: '✅', title: 'Accepted the rules', kind: 'join', fields: [['Member', logs.name(interaction.member)]] });
   } catch (e) {
     return say(interaction, 'I couldn\'t give you the role. Tell a mod (my role has to sit above Member).');
   }
-  // last step: which games do they play? (the buttons are only for them)
-  const fresh = await interaction.guild.members.fetch(interaction.member.id).catch(() => interaction.member);
-  return interaction.reply({
-    content: 'You are in! Last step: **which of our games do you play?** Pick one or both, you can change it any time in the pick-your-game channel.',
-    components: [games.pickerButtons(fresh)],
-    flags: EPHEMERAL,
-  });
+  const general = findChannel(guild, 'general');
+  const players = findChannel(guild, 'players');
+  return say(interaction, `You're in, the rest of the server is open now.${general ? ` Say hi in ${general}.` : ''}${players ? ` Want people to stack with? ${players}.` : ''} Quietly, though. He's asleep.`);
 }
 
 module.exports = { data, execute, publish, buttons: { 'rules:accept': accept } };

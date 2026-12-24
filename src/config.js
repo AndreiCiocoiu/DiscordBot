@@ -1,50 +1,50 @@
 // Everything you might want to tweak lives here.
 module.exports = {
-  // The server is Moft Studio's: one place for all our games. New people accept the rules, then pick
-  // which games they play; each game's channels only show for its role (see src/games.js and /studio).
   studioName: 'Moft Studio',
-  games: {
-    egg: {
-      id: 'egg', name: 'Egg Bowling', full: 'Egg Bowling: 1 in 1,000,000', emoji: '🥚', role: 'Egg Bowling',
-      color: 0xffc93c, universeId: process.env.UNIVERSE_ID || '10784825148',
-      gameUrl: 'https://www.roblox.com/games/119796900303739', category: '🥚 EGG BOWLING',
-      channels: { updates: 'updates', codes: 'codes', bugs: 'bugs', suggestions: 'suggestions' },
-      // other Egg Bowling-only channels that move into its category if you have them
-      extra: ['trading', 'rare-pulls', 'party-codes', 'screenshots'],
-    },
-    dino: {
-      id: 'dino', name: 'Mine a Dino', full: 'Mine a Dino', emoji: '🦖', role: 'Mine a Dino',
-      color: 0x5ad25a, universeId: process.env.DINO_UNIVERSE_ID || '10790802720',
-      gameUrl: 'https://www.roblox.com/games/112939956586792', category: '🦖 MINE A DINO',
-      channels: { updates: 'dinoupdates', codes: 'dinocodes', bugs: 'dinobugs', suggestions: 'dinosuggestions', chat: 'dinochat' },
-      extra: [],
-    },
+
+  // The game this server is about. /studio builds its category and channels from this list.
+  game: {
+    id: 'dad', name: 'Sleeping Dad', full: 'Stack on Sleeping Dad', emoji: '😴',
+    color: 0x8c5cf6,
+    universeId: process.env.DAD_UNIVERSE_ID || '10793694140',
+    gameUrl: 'https://www.roblox.com/games/95254646987239',
+    category: '😴 SLEEPING DAD',
+    // key: how the bot finds it (see channels below), readOnly: only staff and the bot write there
+    rooms: [
+      { key: 'updates', name: '🆕┃updates', readOnly: true, topic: 'What is new in Stack on Sleeping Dad.' },
+      { key: 'throws', name: '🪟┃best-throws', topic: 'He woke up. Post your clips of Dad throwing people out.' },
+      { key: 'piles', name: '🏆┃tall-piles', topic: 'Screenshots of your tallest piles. How high did you get before he woke up?' },
+      { key: 'players', name: '🤝┃find-players', topic: 'Looking for people to stack with? Say when you are on.' },
+      { key: 'suggestions', name: '💡┃suggestions', topic: 'New things to stack, new rooms, new ways to get thrown out. Use /suggest.' },
+      { key: 'bugs', name: '🐛┃bug-reports', topic: 'Something broke? Use /bug.' },
+    ],
   },
 
-  universeId: process.env.UNIVERSE_ID || '10784825148',
-  gameUrl: 'https://www.roblox.com/games/119796900303739',
-  groupUrl: 'https://www.roblox.com/communities/67659724',
-  gameName: 'Egg Bowling: 1 in 1,000,000',
+  // The games this server used to be about. /studio takes their categories, the game picker and their
+  // roles away. Until it has run, the bot ignores every channel in here.
+  retired: {
+    categories: ['EGG BOWLING', 'MINE A DINO'],
+    channels: ['pick-your-game'],
+    roles: ['Egg Bowling', 'Mine a Dino'],
+  },
+  archive: '📦 ARCHIVE', // where the old channels go if you choose to keep them
 
-  color: 0xffc93c, // egg yolk yellow, used on every embed
+  groupUrl: 'https://www.roblox.com/communities/67659724',
+  color: 0x8c5cf6, // the purple of Dad's nightcap, used on every embed
 
   // Channels are found by name (any channel whose name contains the word),
-  // so fancy names like "📜-rules" still work.
+  // so fancy names like "📜┃rules" still work.
   // A list means "any of these names". Matches exactly first, then by containing the word.
   channels: {
     welcome: 'welcome',
     rules: 'rules',
-    updates: 'updates',
-    codes: ['codes', 'code'],
-    bugs: ['bug-reports', 'bugs', 'bug'],
-    suggestions: 'suggestions',
     general: 'general',
-    pick: ['pick-your-game', 'pick-a-game', 'choose-your-game', 'pick-your-games'],
-    dinoupdates: ['dino-updates'],
-    dinocodes: ['dino-codes'],
-    dinobugs: ['dino-bugs', 'dino-bug-reports'],
-    dinosuggestions: ['dino-suggestions'],
-    dinochat: ['dino-chat'],
+    updates: 'updates',
+    throws: 'best-throws',
+    piles: 'tall-piles',
+    players: 'find-players',
+    suggestions: 'suggestions',
+    bugs: ['bug-reports', 'bugs', 'bug'],
     // these are matched by exact name only (no "contains"), so a changelog channel can't be mistaken for the logs
     modlogs: ['mod-logs', 'moderation-logs', 'mod-log', 'modlog', 'staff-logs'],
     serverlogs: ['server-logs', 'activity-logs', 'member-logs', 'audit-log', 'logs'],

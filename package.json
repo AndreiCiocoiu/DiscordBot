@@ -1,7 +1,7 @@
 {
-  "name": "egg-bowling-bot",
+  "name": "moft-studio-bot",
   "version": "1.0.0",
-  "description": "Discord bot for the Egg Bowling community server",
+  "description": "Discord bot for the Moft Studio server",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
