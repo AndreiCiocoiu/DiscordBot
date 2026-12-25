@@ -8,6 +8,7 @@ const content = require('../content');
 const { findChannel, findMemberRole, isStaff, say, ensureBotAccess, EPHEMERAL } = require('../util');
 const { stats } = require('../roblox');
 const logs = require('../logs');
+const pings = require('../pings');
 
 const data = new SlashCommandBuilder()
   .setName('post')
@@ -108,7 +109,7 @@ async function accept(interaction) {
   }
   const general = findChannel(guild, 'general');
   const players = findChannel(guild, 'players');
-  return say(interaction, `You're in, the rest of the server is open now.${general ? ` Say hi in ${general}.` : ''}${players ? ` Want people to stack with? ${players}.` : ''} Quietly, though. He's asleep.`);
+  return say(interaction, `You're in, the rest of the server is open now.${general ? ` Say hi in ${general}.` : ''}${players ? ` Want people to stack with? ${players}.` : ''} Quietly, though. He's asleep.\n\nWant a ping for any of these? Press the ones you like.`, [pings.row(guild, interaction.member)].filter(Boolean));
 }
 
 module.exports = { data, execute, publish, buttons: { 'rules:accept': accept } };

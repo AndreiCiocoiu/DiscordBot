@@ -13,12 +13,30 @@ The game, its Roblox link and its channels are in `src/config.js` (`game`).
 
 **Opening the game:** while Roblox doesn't let players in (private, or no content rating yet) the welcome message says it's still being tested and has no Play button. The bot checks every 5 minutes and changes the message by itself when the game opens.
 
+## The game's numbers on Discord
+
+The game counts **totals** (visits, how long people stay, matches, how far new players get, which rooms, what is bought) in its own data store, `SnoreStreet_numbers`. That is `Numbers.luau` in the game, from version 6.3 on. The bot reads them and posts in **#game-logs** (admins only): a pinned message with today, refreshed every 10 minutes, a report of yesterday at 9:00 UK time, and one of the week on Mondays. `/stats` shows today, yesterday, 7 or 30 days.
+
+**Why no names?** Roblox does not allow it. Its [reminder of June 2026](https://devforum.roblox.com/t/a-reminder-about-user-privacy-and-third-party-integrations/4665118) forbids sending usernames, user ids or what one player did to chat apps. Please don't add them.
+
+**The key**, once:
+1. create.roblox.com > Open Cloud > API Keys > Create API Key. Name: `Discord stats`.
+2. Access Permissions: add `universe-datastores`, choose Stack on Sleeping Dad, and tick only **Read Entry** (`universe-datastores.objects:read`). Nothing else.
+3. IP address: `0.0.0.0/0` (Railway has no fixed address). Save, and copy the key.
+4. Railway > the bot > Variables > new variable `ROBLOX_STATS_KEY`, paste. Never in chat or in git, and don't use the key of the publish script: that one can change the game.
+
+The same steps of new players are also in the Creator Hub > Analytics > Funnels.
+
+## What the bot remembers
+
+Warnings, the pile on Dad, giveaways and so on are in one small file. Railway throws files away on every deploy, so there's a copy in **#bot-memory** (admins only). Leave that message there.
+
 ## Commands
 
 | Command | Who | What it does |
 |---|---|---|
 | `/studio` | admins | builds the server around the game and removes the old ones (asks first) |
-| `/update` | mods | opens a box, you type the update, it posts in #updates and pings @everyone |
+| `/update` | mods | opens a box, you type the update, it posts in #updates. `ping`: everyone, only the Updates role, or nobody |
 | `/post` | mods | posts or refreshes the rules, welcome message, bug guide |
 | `/check` | mods | shows which of your existing channels the bot found and can write in |
 | `/undo-setup` | admins | removes channels the very first version of `/setup` created by mistake (asks first) |
@@ -26,9 +44,14 @@ The game, its Roblox link and its channels are in `src/config.js` (`game`).
 | `/staff-rooms` | admins | creates the private `#mod-logs`, `#server-logs` and `#staff-commands` rooms if they're missing (asks first) |
 | `/lock` | admins | new people only see welcome + rules until they press the green button; shows the plan and asks first |
 | `/unlock` | admins | undoes `/lock` (asks first) |
-| `/bug` | everyone | bug report form, lands in #bug-reports |
-| `/suggest` | everyone | idea form, lands in #suggestions with 👍 👎 |
+| `/bug` | everyone | bug report form, lands in #bug-reports. Staff buttons under it: Looking at it, Fixed, Can't find it. Whoever wrote it gets a DM |
+| `/suggest` | everyone | idea form, lands in #suggestions with 👍 👎, and staff buttons |
 | `/players` | everyone | live player count from Roblox |
+| `/stack play`, `/stack top` | everyone | the mini game in #stack-on-dad: build one pile together, don't wake him |
+| `/lfg` | everyone | "I want to play" in #find-players, with a button for people who come along |
+| `/pings` | everyone | choose what you get a ping for: updates, players, giveaways |
+| `/stats` | admins | how the game is doing (see above) |
+| `/giveaway` | mods | a giveaway with a button, the bot draws the winners |
 
 ### Writing an update
 
@@ -55,6 +78,9 @@ Run `/update`. In the box:
 6. In the server: run `/check` to see which of your channels it found, then `/post everything`.
 
 ## Notes
+
+- Every Sunday at 18:00 the clip in #best-throws with the most reactions is the throw of the week, in #general.
+- When the game reaches 100, 250, 500, 1,000 ... visits, the bot says so in #general.
 
 - Commands are only registered in the server whose ID is in `GUILD_ID`, and the bot ignores every other server.
 - Texts live in `src/content.js`. Run `/post` again after editing, it updates the old message instead of posting a new one.

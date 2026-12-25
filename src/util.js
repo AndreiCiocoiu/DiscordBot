@@ -46,8 +46,8 @@ function isStaff(member) {
   return !!member && member.permissions.has(PermissionFlagsBits.ManageGuild);
 }
 
-async function say(interaction, content) {
-  const payload = { content, flags: EPHEMERAL };
+async function say(interaction, content, components = []) {
+  const payload = { content, components, flags: EPHEMERAL };
   if (interaction.deferred || interaction.replied) return interaction.followUp(payload);
   return interaction.reply(payload);
 }

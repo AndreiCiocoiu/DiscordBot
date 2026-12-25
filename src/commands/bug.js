@@ -3,6 +3,7 @@ const {
   TextInputStyle, ActionRowBuilder,
 } = require('discord.js');
 const config = require('../config');
+const status = require('../status');
 const { findChannel, say, ensureBotAccess } = require('../util');
 
 const data = new SlashCommandBuilder().setName('bug').setDescription(`Report a bug in ${config.game.full}`);
@@ -39,7 +40,7 @@ async function submit(interaction) {
     )
     .setFooter({ text: 'Reply under this with a screenshot or video if you have one' })
     .setTimestamp();
-  const msg = await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+  const msg = await channel.send({ embeds: [embed], components: [status.row('bug', interaction.user.id)], allowedMentions: { parse: [] } });
   return say(interaction, `Thanks, got it: ${msg.url}\nReply under it with a screenshot or video if you have one.`);
 }
 

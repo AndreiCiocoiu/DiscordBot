@@ -17,8 +17,30 @@ module.exports = {
       { key: 'players', name: '🤝┃find-players', topic: 'Looking for people to stack with? Say when you are on.' },
       { key: 'suggestions', name: '💡┃suggestions', topic: 'New things to stack, new rooms, new ways to get thrown out. Use /suggest.' },
       { key: 'bugs', name: '🐛┃bug-reports', topic: 'Something broke? Use /bug.' },
+      { key: 'stack', name: '😴┃stack-on-dad', topic: 'Put things on Dad together. Don\'t be the one who wakes him.' },
     ],
+    // what the game counts (Numbers.luau in the game has the same names)
+    numbers: {
+      store: 'SnoreStreet_numbers',
+      parts: 3,
+      steps: ['Came in', 'Placed a thing', 'Finished a match', 'Second match', 'Third match'],
+      rooms: { Living: 'Living room', Bath: 'Bath time', Camp: 'Camping', Car: 'Road trip' },
+      shop: { Heart: 'Extra heart', Friend: 'Save a friend', Fly: 'Everybody out', VIP: 'VIP', Ticket: 'Golden ticket', GiftVIP: 'VIP for a friend', GiftTicket: 'Golden ticket for a friend' },
+    },
   },
+
+  // Rooms only staff see (adminsOnly: not even mods). /studio makes them in the category #staff-chat is in.
+  staffRooms: [
+    { key: 'gamestats', name: '📊┃game-logs', topic: 'How the game is doing. Totals only: Roblox does not allow names or what one player did here.', adminsOnly: true },
+    { key: 'memory', name: '💾┃bot-memory', topic: 'Where the bot keeps what it has to remember. Please leave it alone.', adminsOnly: true },
+  ],
+
+  // Roles people pick themselves, so that not everything has to ping everybody. /studio makes them.
+  pings: [
+    { id: 'updates', role: 'Updates', says: 'when there is something new in the game' },
+    { id: 'players', role: 'Find Players', says: 'when somebody wants to play' },
+    { id: 'giveaways', role: 'Giveaways', says: 'when there is something to win' },
+  ],
 
   // The games this server used to be about. /studio takes their categories, the game picker and their
   // roles away. Until it has run, the bot ignores every channel in here.
@@ -43,6 +65,9 @@ module.exports = {
     throws: 'best-throws',
     piles: 'tall-piles',
     players: 'find-players',
+    stack: 'stack-on-dad',
+    gamestats: 'game-logs',
+    memory: 'bot-memory',
     suggestions: 'suggestions',
     bugs: ['bug-reports', 'bugs', 'bug'],
     // these are matched by exact name only (no "contains"), so a changelog channel can't be mistaken for the logs

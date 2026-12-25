@@ -12,6 +12,7 @@ const path = require('path');
 const config = require('../config');
 const { findChannel, findMemberRole, letters, say, EPHEMERAL } = require('../util');
 const { isStaffRole } = require('../gate');
+const { pingRole } = require('../pings');
 const post = require('./post');
 const staffCmd = require('./staff');
 const logs = require('../logs');
@@ -45,6 +46,8 @@ async function plan(guild) {
     make: game.rooms.filter((r) => !findChannel(guild, r.key)),
     rules: findChannel(guild, 'rules'),
     member: findMemberRole(guild),
+    makeStaff: config.staffRooms.filter((r) => !findChannel(guild, r.key)),
+    makeRoles: config.pings.filter((x) => !pingRole(guild, x.id)),
     cats, old, roles,
   };
 }
@@ -74,6 +77,8 @@ async function execute(interaction) {
     p.make.length
       ? `• ${p.cat ? `In **${p.cat.name}**` : `A **${game.category}** category with`}: ${p.make.map((r) => '#' + r.name).join(', ')}`
       : `• All the ${game.name} channels are already there`,
+    p.makeStaff.length ? `• Only for staff: ${p.makeStaff.map((r) => '#' + r.name + (r.adminsOnly ? ' (admins only)' : '')).join(', ')}` : null,
+    p.makeRoles.length ? `• Roles people can pick for pings: ${p.makeRoles.map((x) => x.role).join(', ')}` : null,
     '• New profile picture for me, and fresh rules, welcome message and bug guide',
     removing ? '\n**Old**' : null,
     p.old.length ? `• ${p.old.length} channels go: ${p.old.map((c) => '#' + c.name).join(', ')}` : null,
@@ -142,6 +147,22 @@ async function run(interaction, remove) {
         permissionOverwrites: access(guild, p.member, staff, r.readOnly), reason: '/studio',
       });
       done.push(`Made ${ch}`);
+    }
+
+    for (const r of p.makeStaff) {
+      const ch = await guild.channels.create({
+        name: r.name, type: ChannelType.GuildText, parent: findChannel(guild, 'staffchat')?.parentId || null, topic: r.topic, reason: '/studio',
+        permissionOverwrites: [
+          { id: guild.roles.everyone.id, deny: [P.ViewChannel] },
+          ...(r.adminsOnly ? [] : staff.map((x) => ({ id: x.id, allow: [P.ViewChannel, P.ReadMessageHistory, P.SendMessages] }))),
+          { id: guild.members.me.id, allow: BOT_ALLOW },
+        ],
+      });
+      done.push(`Made ${ch}`);
+    }
+    for (const x of p.makeRoles) {
+      const role = await guild.roles.create({ name: x.role, permissions: [], mentionable: false, reason: '/studio' });
+      done.push(`Made the ${role.name} role`);
     }
 
     // 2. my face and the messages

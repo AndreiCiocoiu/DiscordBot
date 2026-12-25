@@ -9,6 +9,7 @@ const {
 } = require('discord.js');
 const config = require('../config');
 const { updateFooter } = require('../content');
+const { pingRole } = require('../pings');
 const { findChannel, isStaff, say, ensureBotAccess, NO_ACCESS, EPHEMERAL } = require('../util');
 
 const pending = new Map(); // userId -> { ping, preview, image }
@@ -17,14 +18,15 @@ const data = new SlashCommandBuilder()
   .setName('update')
   .setDescription('Post a game update in the updates channel')
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .addBooleanOption((o) => o.setName('ping').setDescription('Ping @everyone (default yes)'))
+  .addStringOption((o) => o.setName('ping').setDescription('Who hears about it (default everyone)').addChoices(
+    { name: 'everyone', value: 'everyone' }, { name: 'only people who want updates', value: 'updates' }, { name: 'nobody', value: 'nobody' }))
   .addBooleanOption((o) => o.setName('preview').setDescription('Only show it to me, do not post'))
   .addAttachmentOption((o) => o.setName('image').setDescription('Optional picture under the update'));
 
 async function execute(interaction) {
   if (!isStaff(interaction.member)) return say(interaction, 'Only mods can post updates.');
   pending.set(interaction.user.id, {
-    ping: interaction.options.getBoolean('ping') !== false,
+    ping: interaction.options.getString('ping') || 'everyone',
     preview: interaction.options.getBoolean('preview') === true,
     image: interaction.options.getAttachment('image')?.url || null,
   });
@@ -78,7 +80,7 @@ function chunks(text, limit) {
 }
 
 async function submit(interaction) {
-  const opts = pending.get(interaction.user.id) || { ping: true, preview: false, image: null };
+  const opts = pending.get(interaction.user.id) || { ping: 'everyone', preview: false, image: null };
   const { game } = config;
   pending.delete(interaction.user.id);
 
@@ -103,10 +105,11 @@ async function submit(interaction) {
 
   if (!(await ensureBotAccess(channel))) return say(interaction, NO_ACCESS);
 
+  const role = opts.ping === 'updates' ? pingRole(interaction.guild, 'updates') : null;
   const msg = await channel.send({
-    content: opts.ping ? '@everyone' : undefined,
+    content: opts.ping === 'everyone' ? '@everyone' : role ? `${role}` : undefined,
     embeds: embeds.slice(0, 10),
-    allowedMentions: { parse: opts.ping ? ['everyone'] : [] },
+    allowedMentions: { parse: opts.ping === 'everyone' ? ['everyone'] : [], roles: role ? [role.id] : [] },
   });
   for (const emoji of ['✅', '👍', '👎']) await msg.react(emoji).catch(() => {});
   return interaction.reply({ content: `Posted: ${msg.url}`, flags: EPHEMERAL });

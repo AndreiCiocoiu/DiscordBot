@@ -9,6 +9,9 @@ const { welcomeCard } = require('./card');
 const { stats } = require('./roblox');
 const guard = require('./guard');
 const logger = require('./logger');
+const store = require('./store');
+const clock = require('./clock');
+const throws = require('./throws');
 
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
@@ -81,6 +84,7 @@ async function updateStatus() {
   tick++;
 }
 
+let ready = false;
 client.once(Events.ClientReady, async () => {
   console.log(`logged in as ${client.user.tag}`);
   try {
@@ -96,11 +100,19 @@ client.once(Events.ClientReady, async () => {
   setInterval(updateStatus, 60 * 1000);
   // fill the member cache so role and nickname changes can show before/after
   const guild = client.guilds.cache.get(GUILD_ID);
+  if (guild) {
+    // what it remembers comes first: the buttons and the reports need it
+    await guild.channels.fetch().catch(() => {});
+    await store.load(guild).catch((e) => console.warn('memory:', e.message));
+    ready = true;
+    clock.start(guild);
+  }
   if (guild) guild.members.fetch().catch((e) => console.warn('member fetch failed:', e.message));
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
   if (interaction.guildId !== GUILD_ID) return;
+  if (!ready) return interaction.reply({ content: 'I just woke up. Try again in a few seconds.', flags: EPHEMERAL }).catch(() => {});
   try {
     if (interaction.isChatInputCommand()) {
       const cmd = commands.get(interaction.commandName);
@@ -113,7 +125,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const fn = modals.get(interaction.customId);
       if (fn) await fn(interaction);
     } else if (interaction.isButton()) {
-      const fn = buttons.get(interaction.customId);
+      // 'status:bug:fixed:123' goes to 'status'
+      const fn = buttons.get(interaction.customId) || buttons.get(interaction.customId.split(':')[0]);
       if (fn) await fn(interaction);
     }
   } catch (e) {
@@ -149,7 +162,10 @@ client.on(Events.GuildMemberAdd, async (member) => {
 client.on(Events.MessageCreate, (message) => {
   if (message.guildId !== GUILD_ID) return;
   guard.check(message).catch((e) => console.warn('guard:', e.message));
+  throws.seen(message).catch((e) => console.warn('throws:', e.message));
 });
 
+// Railway: a new version is coming
+process.on('SIGTERM', () => { store.close().catch(() => {}).finally(() => process.exit(0)); });
 process.on('unhandledRejection', (e) => console.error('unhandled:', e));
 client.login(DISCORD_TOKEN);

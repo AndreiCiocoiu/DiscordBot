@@ -1,27 +1,10 @@
-// Warnings are kept in a small json file; every mod action is also written to the logs channel.
-const fs = require('fs');
-const path = require('path');
+// Warnings are kept in the bot's memory (store.js); every mod action is also written to the logs channel.
 const { PermissionFlagsBits: P } = require('discord.js');
 const logs = require('./logs');
+const store = require('./store');
 
-// On Railway, point DATA_DIR at the volume's mount path so warnings survive a redeploy.
-const DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
-const FILE = path.join(DIR, 'warnings.json');
-
-function load() {
-  try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { return {}; }
-}
-function save(data) {
-  try {
-    fs.mkdirSync(DIR, { recursive: true });
-    fs.writeFileSync(FILE + '.tmp', JSON.stringify(data));
-    fs.renameSync(FILE + '.tmp', FILE);
-    return true;
-  } catch (e) {
-    console.warn('could not save warnings:', e.message);
-    return false;
-  }
-}
+const load = () => store.get('warnings', {});
+const save = (data) => store.set('warnings', data);
 
 function addWarning(userId, modId, reason) {
   const data = load();

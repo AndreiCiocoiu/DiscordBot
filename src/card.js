@@ -11,7 +11,14 @@ try {
 } catch (e) {
   console.warn('welcome card font not found, falling back to sans-serif');
 }
+try { // the small print on the stats picture (Railway has no fonts of its own)
+  const dir = path.dirname(require.resolve('@fontsource/nunito/package.json'));
+  for (const set of ['latin', 'latin-ext']) GlobalFonts.registerFromPath(path.join(dir, 'files', `nunito-${set}-700-normal.woff`), 'Nunito');
+} catch (e) {
+  console.warn('small font not found, falling back to sans-serif');
+}
 const family = `"${FONT}", "DejaVu Sans", sans-serif`;
+const plain = '"Nunito", "DejaVu Sans", sans-serif';
 
 const W = 1000;
 const H = 563;
@@ -116,4 +123,4 @@ async function welcomeCard({ name, avatarUrl, number }) {
   return canvas.toBuffer('image/png');
 }
 
-module.exports = { welcomeCard };
+module.exports = { welcomeCard, family, plain, fit, outlined };
