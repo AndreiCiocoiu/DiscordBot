@@ -1,6 +1,6 @@
 # Moft Studio bot
 
-Discord bot for the Moft Studio server, home of **Stack on Sleeping Dad**. Welcome picture, rules, updates, bug reports, player count, moderation and logs.
+Discord bot for the Moft Studio server, home of **Stack Stuff on Sleeping Dad**. Welcome picture, rules, updates, bug reports, player count, moderation and logs.
 
 ## How the server works
 
@@ -21,7 +21,7 @@ The game counts **totals** (visits, how long people stay, matches, how far new p
 
 **The key**, once:
 1. create.roblox.com > Open Cloud > API Keys > Create API Key. Name: `Discord stats`.
-2. Access Permissions: add `universe-datastores`, choose Stack on Sleeping Dad, and tick only **Read Entry** (`universe-datastores.objects:read`). Nothing else.
+2. Access Permissions: add `universe-datastores`, choose Stack Stuff on Sleeping Dad, and tick only **Read Entry** (`universe-datastores.objects:read`). Nothing else.
 3. IP address: `0.0.0.0/0` (Railway has no fixed address). Save, and copy the key.
 4. Railway > the bot > Variables > new variable `ROBLOX_STATS_KEY`, paste. Never in chat or in git, and don't use the key of the publish script: that one can change the game.
 

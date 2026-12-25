@@ -4,14 +4,14 @@ module.exports = {
 
   // The game this server is about. /studio builds its category and channels from this list.
   game: {
-    id: 'dad', name: 'Sleeping Dad', full: 'Stack on Sleeping Dad', emoji: '😴',
+    id: 'dad', name: 'Sleeping Dad', full: 'Stack Stuff on Sleeping Dad', emoji: '😴',
     color: 0x8c5cf6,
     universeId: process.env.DAD_UNIVERSE_ID || '10793694140',
     gameUrl: 'https://www.roblox.com/games/95254646987239',
     category: '😴 SLEEPING DAD',
     // key: how the bot finds it (see channels below), readOnly: only staff and the bot write there
     rooms: [
-      { key: 'updates', name: '🆕┃updates', readOnly: true, topic: 'What is new in Stack on Sleeping Dad.' },
+      { key: 'updates', name: '🆕┃updates', readOnly: true, topic: 'What is new in Stack Stuff on Sleeping Dad.' },
       { key: 'throws', name: '🪟┃best-throws', topic: 'He woke up. Post your clips of Dad throwing people out.' },
       { key: 'piles', name: '🏆┃tall-piles', topic: 'Screenshots of your tallest piles. How high did you get before he woke up?' },
       { key: 'players', name: '🤝┃find-players', topic: 'Looking for people to stack with? Say when you are on.' },

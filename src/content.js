@@ -31,12 +31,12 @@ const punishments =
   'Discord is 13+, so if you\'re younger than that you shouldn\'t be here yet. That\'s Discord\'s rule, not ours.';
 
 const welcome =
-  'This is the home of **Moft Studio** on Roblox and our game **Stack on Sleeping Dad**.\n\n' +
+  'This is the home of **Moft Studio** on Roblox and our game **Stack Stuff on Sleeping Dad**.\n\n' +
   'Dad is asleep. Take turns piling things on his belly: a pizza box, the toaster, the fridge, the cat. ' +
   'Let go while he snores. Whoever wakes him up gets thrown out.\n\n' +
   '**1.** Read the rules and press the green button under them. That opens the rest of the server.\n' +
   '**2.** Say hi in general.\n\n' +
-  'Join the Moft Studio group on Roblox too: 10% more coins from every match, and the Moft Community hat.';
+  'Join the Moft Studio group on Roblox too: 10% more coins from every match, and the Moft Studio hat and cape.';
 
 // added to the welcome message for as long as players can't open the game on Roblox
 const notOpenYet = '\n\n**The game is still being tested, so it isn\'t open yet.** You\'ll hear it here first.';
